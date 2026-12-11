@@ -35,7 +35,8 @@ SQLite persistence, ChromaDB/RAG, React/Vite command center.
 Flow: Enterprise services -> failure engine -> Monitoring Agent -> incident
 registry -> Investigation Agent -> governance/approval -> Recovery Agent ->
 Validation Agent -> resolved or escalated incident. Audit trail spans workflow.
-Only simulator, failure engine, monitoring and registry are implemented today.
+Simulator, failure engine, monitoring, investigation, recovery and incident
+registry are implemented today; validation and later workflow layers remain.
 
 4. DEVELOPMENT ENVIRONMENT
 Windows project: C:\Dubai Chamber\Nexus AI
@@ -93,9 +94,10 @@ Step 10: Monitoring Agent (AGENT-001), incident model and incident registry.
  Incident IDs use INC- plus UUID. Evidence includes service status, latency,
  error/restart counts, last error and source event. Root cause and recommended
  action remain unset until investigation. Reset API clears incidents and simulator.
- Agent registry: Monitoring available; Investigation, Recovery, Validation planned.
+ Agent registry: Monitoring, Investigation and Recovery available; Validation planned.
  Incident statuses: open, investigating, awaiting_approval, recovering,
- validating, resolved, escalated. Only initial open state is exercised currently.
+ validating, resolved, escalated. Open, investigating, recovering and escalated
+ states are exercised; final validation/resolution is not implemented yet.
 
 7. CURRENT API INVENTORY
 GET /                              Application metadata/status
@@ -113,6 +115,8 @@ POST /agents/monitoring/scan       Scan and create incidents
 GET /incidents                     Incident list
 GET /incidents/summary             Counts by lifecycle status
 GET /incidents/{incident_id}       Incident details (404 if unknown)
+POST /incidents/{incident_id}/investigate  Investigate incident evidence
+POST /incidents/{incident_id}/recover      Execute allowlisted recovery action
 
 8. MANUAL DEMO / ACCEPTANCE FLOW
 1. POST /simulator/reset; GET /services/summary: total=4, healthy=4.
@@ -149,7 +153,7 @@ Step 10: 30/30 passed, 1 warning, 3.10 seconds, 11 December 2026.
 [Done] 9 Failure injection engine
 [Done] 10 Monitoring Agent
 [Done] 11 Investigation Agent
-[Todo] 12 Recovery Agent
+[Done] 12 Recovery Agent
 [Todo] 13 Validation Agent
 [Todo] 14 Multi-agent orchestration
 [Todo] 15 Governance and human approval
@@ -172,8 +176,8 @@ No known immediate blocker. Current monitoring is deterministic and manually
 triggered, not continuous or LLM-powered. State is volatile and single-process.
 Service/event snapshots are separate, so concurrency consistency needs work.
 Deduplication is one unresolved incident per service; recurrence and changed
-failure evidence need lifecycle handling. Manual restart currently repairs all
-simulated failures; failure-specific recovery must be implemented. No actual
+failure evidence need lifecycle handling. Recovery is currently simulated and
+failure-specific actions do not connect to real enterprise systems. No actual
 enterprise integrations, authentication, authorization, governance enforcement,
 durable audit trail or frontend yet. Reset clears demo history. Do not expose
 current unauthenticated mutation endpoints publicly. Test success does not
@@ -220,4 +224,26 @@ isolated Codex terminal still resolves stale .venv metadata and could not
 independently reproduce the run; this environment discrepancy is recorded for
 follow-up, but the user-provided execution confirms the milestone test result.
 Next action: Step 12 Recovery Agent; preserve the agents-first sequence.
+2026-12-11 | Revision 1.2 | Step 12 Recovery Agent completed.
+Implemented files: backend/agents/recovery_agent.py,
+backend/models/recovery.py, tests/test_recovery_agent.py.
+Modified files: backend/main.py, backend/models/event.py,
+backend/models/incident.py, backend/services/incident_registry.py,
+backend/simulator/enterprise.py, tests/test_main.py.
+Step 12 behavior: explicit recovery actions are allowlisted and mapped from
+investigation error codes. Restart, controlled retry, token refresh and database
+reconnect restore simulated service health and move incidents to recovering.
+Latency diagnostics leave the incident investigating. Unknown failures escalate
+to a human without mutating service state. Recovery requires prior investigation,
+rejects mismatched actions, records recovery events and does not mark incidents
+resolved; Validation Agent remains responsible for final resolution.
+New endpoint: POST /incidents/{incident_id}/recover with optional
+{"action":"restart_service"|"controlled_retry"|"refresh_token"|
+"reconnect_database"|"run_latency_diagnostics"|"escalate_human"}.
+No new dependencies introduced. Pylance reports no errors in changed files.
+Validation: user-provided `python -m pytest -v` execution reports 48 passed,
+1 warning in 3.46 seconds. The warning remains the known Starlette/httpx
+TestClient deprecation. The current Codex terminal previously resolved stale
+.venv metadata, but the user-run environment successfully validated the suite.
+Next action: Step 13 Validation Agent; preserve the agents-first sequence.
 ====================================================================

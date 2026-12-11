@@ -16,6 +16,7 @@ class EventSeverity(str, Enum):
 class EventType(str, Enum):
     FAILURE_INJECTED = "failure_injected"
     SERVICE_RESTARTED = "service_restarted"
+    RECOVERY_EXECUTED = "recovery_executed"
     SIMULATOR_RESET = "simulator_reset"
 
 

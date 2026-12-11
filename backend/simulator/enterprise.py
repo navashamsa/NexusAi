@@ -11,6 +11,7 @@ from backend.models.service import (
 from datetime import datetime, timezone
 
 from backend.models.failure import FailureType
+from backend.models.recovery import RecoveryAction
 
 from backend.models.event import (
     OperationalEvent,
@@ -205,6 +206,66 @@ class EnterpriseSimulator:
 
             return {
                 "message": "Service restarted successfully",
+                "service": service.model_copy(deep=True),
+                "event": event.model_copy(deep=True),
+            }
+
+    def execute_recovery(
+        self,
+        service_id: str,
+        action: RecoveryAction,
+    ):
+        with self._lock:
+            service = self._services.get(service_id)
+
+            if service is None:
+                return None
+
+            is_remediation = action not in (
+                RecoveryAction.RUN_LATENCY_DIAGNOSTICS,
+                RecoveryAction.ESCALATE_HUMAN,
+            )
+
+            if is_remediation:
+                service.status = ServiceStatus.HEALTHY
+                service.response_time_ms = (
+                    self._baseline_response_times[service_id]
+                )
+                service.last_error = None
+
+                if action == RecoveryAction.RESTART_SERVICE:
+                    service.restart_count += 1
+
+            service.last_checked = datetime.now(timezone.utc)
+
+            if action == RecoveryAction.ESCALATE_HUMAN:
+                message = "Recovery escalated for human investigation"
+                severity = EventSeverity.WARNING
+                executed = False
+            elif action == RecoveryAction.RUN_LATENCY_DIAGNOSTICS:
+                message = "Latency diagnostics recorded"
+                severity = EventSeverity.INFO
+                executed = True
+            else:
+                message = f"Recovery action executed: {action.value}"
+                severity = EventSeverity.INFO
+                executed = True
+
+            event = OperationalEvent(
+                service_id=service_id,
+                event_type=EventType.RECOVERY_EXECUTED,
+                severity=severity,
+                message=message,
+                details={
+                    "recovery_action": action.value,
+                    "executed": executed,
+                },
+            )
+            self._events.append(event)
+
+            return {
+                "message": message,
+                "executed": executed,
                 "service": service.model_copy(deep=True),
                 "event": event.model_copy(deep=True),
             }

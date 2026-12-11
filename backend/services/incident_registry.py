@@ -6,6 +6,7 @@ from backend.models.incident import (
     IncidentStatus,
 )
 from backend.models.investigation import InvestigationResult
+from backend.models.recovery import RecoveryResult
 
 
 class IncidentRegistry:
@@ -76,6 +77,24 @@ class IncidentRegistry:
             incident.investigator_provider = result.provider
             incident.investigated_at = result.investigated_at
             incident.updated_at = result.investigated_at
+
+            return incident.model_copy(deep=True)
+
+    def update_recovery(self, result: RecoveryResult):
+        with self._lock:
+            incident = self._incidents.get(result.incident_id)
+
+            if incident is None:
+                return None
+
+            incident.status = IncidentStatus(result.incident_status)
+            incident.recovery_action = result.action.value
+            incident.recovery_outcome = result.message
+            incident.recovery_attempts += 1
+            incident.updated_at = result.executed_at
+
+            if result.executed:
+                incident.recovery_executed_at = result.executed_at
 
             return incident.model_copy(deep=True)
 
