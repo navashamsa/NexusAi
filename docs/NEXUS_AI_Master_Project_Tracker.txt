@@ -1,0 +1,200 @@
+NEXUS AI — MASTER PROJECT TRACKER
+Autonomous Enterprise Operations Platform
+Baseline: 11 December 2026 | Revision 1.0 | Step 10 completed
+Owner: Navas | Competition: Dubai Create AI Agents Championship
+Category: Best Business AI Agent | Individual entry | MVP development
+====================================================================
+1. PROJECT VISION
+====================================================================
+NEXUS AI detects enterprise operational failures, investigates probable
+root causes, recommends and executes policy-controlled corrective actions,
+and validates recovery. It aims to reduce manual troubleshooting, repetitive
+recovery work, downtime and fragmented operational visibility. It is intended
+for APIs, applications, databases, integrations and automation platforms,
+not exclusively RPA. Potential users include IT operations, service desks,
+enterprise automation teams and application support teams.
+Expected business value: lower mean time to detect and recover, reduced manual
+intervention, consistent governance and traceable incident handling. These
+benefits are targets, not measured results yet.
+
+2. SCOPE AND DESIGN CONSTRAINTS
+- Standalone application; no UiPath or Docker installation required.
+- Demo mode must work without a paid AI API key; clearly label deterministic
+  simulation and distinguish it from real AI reasoning.
+- AI mode planned for genuine LLM-based investigation with structured outputs.
+- Agents first, frontend later; original roadmap retained at user's direction.
+- Modular architecture, automated tests, Git commit/push at each milestone.
+- Recovery must ultimately be governed by action allowlists, risk policies,
+  human approval where required, validation and auditability.
+
+3. ARCHITECTURE AND TECHNOLOGY
+Current: Python 3.12.10, FastAPI, Uvicorn, Pydantic, pytest, httpx,
+python-dotenv; in-memory simulator and incident registry.
+Planned: LangGraph orchestration, OpenAI/Ollama reasoning providers,
+SQLite persistence, ChromaDB/RAG, React/Vite command center.
+Flow: Enterprise services -> failure engine -> Monitoring Agent -> incident
+registry -> Investigation Agent -> governance/approval -> Recovery Agent ->
+Validation Agent -> resolved or escalated incident. Audit trail spans workflow.
+Only simulator, failure engine, monitoring and registry are implemented today.
+
+4. DEVELOPMENT ENVIRONMENT
+Windows project: C:\Dubai Chamber\Nexus AI
+IDE: VS Code | Python virtual environment: .venv
+Node: 24.23.0 | npm: 11.21.3 | Git: 2.56.1 (previously reported)
+Repository: https://github.com/navashamsa/NexusAi.git | branch: main
+Activate: .\.venv\Scripts\Activate.ps1
+Install dependencies: python -m pip install -r requirements.txt
+Start backend: python -m uvicorn backend.main:app --reload
+Swagger: http://127.0.0.1:8000/docs
+Run regression: python -m pytest -v
+Frontend planned at localhost:5173; not implemented. Backend URLs return JSON.
+
+5. PROJECT STRUCTURE
+backend/main.py — FastAPI endpoints
+backend/config/settings.py — application configuration
+backend/models/service.py — service model and status/type enums
+backend/models/failure.py — failure types and request model
+backend/models/event.py — operational event model
+backend/models/incident.py — incident lifecycle and evidence model
+backend/simulator/enterprise.py — service state, failures, restart, events/reset
+backend/simulator/failure_engine.py — supported failure definitions
+backend/services/incident_registry.py — in-memory incident store/deduplication
+backend/agents/monitoring_agent.py — health scan and incident detection
+backend/orchestration/, governance/, database/, knowledge_base/ — planned modules
+frontend/ — planned UI; docs/ — documentation
+ tests/test_main.py, test_enterprise.py, test_failure_engine.py,
+ tests/test_monitoring_agent.py — regression tests
+.gitignore, .env.example, requirements.txt, README.md — project support files
+
+6. IMPLEMENTED MILESTONES
+Steps 1–6: environment, GitHub and modular project structure.
+Step 7: FastAPI root, health and agent registry endpoints; demo mode settings.
+Step 8: thread-safe in-memory enterprise simulator with four services:
+ SVC-001 Order Processing API (120 ms)
+ SVC-002 Payment Gateway (180 ms)
+ SVC-003 Inventory Service (90 ms)
+ SVC-004 Notification Service (150 ms)
+ Service statuses: healthy, degraded, failed, recovering.
+Step 9: failure injection, operational events, manual restart and reset.
+ Failure type                 Error code              State / severity
+ service_unavailable          HTTP_503                failed / critical
+ request_timeout               HTTP_504                failed / error
+ token_expired                  HTTP_401                failed / error
+ database_connection            DB_CONNECTION_REFUSED   failed / critical
+ high_latency                   HIGH_LATENCY            degraded / warning
+ unknown_error                  UNKNOWN_ERROR           failed / error
+ Restart restores baseline latency and healthy status; increments restart count.
+ Events have UUID, UTC timestamp, severity, service ID and details.
+Step 10: Monitoring Agent (AGENT-001), incident model and incident registry.
+ Scan identifies failed/degraded services, correlates latest failure events,
+ maps event severity to incident severity, collects evidence and creates incidents.
+ Severity mapping: critical->critical, error->high, warning->medium, info->low.
+ One active incident per service; duplicate scans return existing incident IDs.
+ Incident IDs use INC- plus UUID. Evidence includes service status, latency,
+ error/restart counts, last error and source event. Root cause and recommended
+ action remain unset until investigation. Reset API clears incidents and simulator.
+ Agent registry: Monitoring available; Investigation, Recovery, Validation planned.
+ Incident statuses: open, investigating, awaiting_approval, recovering,
+ validating, resolved, escalated. Only initial open state is exercised currently.
+
+7. CURRENT API INVENTORY
+GET /                              Application metadata/status
+GET /health                        Health check
+GET /agents                        Four-agent registry
+GET /services                      Service inventory
+GET /services/summary              Health counts
+GET /services/{service_id}         Service details (404 if unknown)
+GET /failures/types                Supported failure definitions
+POST /services/{service_id}/inject-failure  JSON: {"failure_type":"service_unavailable"}
+POST /services/{service_id}/restart         Manual simulated restart
+GET /events                        Operational events, newest first
+POST /simulator/reset              Reset services and incidents
+POST /agents/monitoring/scan       Scan and create incidents
+GET /incidents                     Incident list
+GET /incidents/summary             Counts by lifecycle status
+GET /incidents/{incident_id}       Incident details (404 if unknown)
+
+8. MANUAL DEMO / ACCEPTANCE FLOW
+1. POST /simulator/reset; GET /services/summary: total=4, healthy=4.
+2. Inject service_unavailable into SVC-001; summary: healthy=3, failed=1.
+3. POST /agents/monitoring/scan: scanned=4, failures=1, incidents_created=1.
+4. GET /incidents: open critical incident, HTTP_503, source event evidence.
+5. Scan again: incidents_created=0, duplicates_skipped=1.
+6. Manual restart restores simulated service health; incident resolution is
+   not yet automated. Reset clears the demo state.
+
+9. TEST AND VERSION HISTORY
+Step 7: 3 tests passed. Commit 36e6e49 (reported earlier).
+Step 8: 7 cumulative tests passed. Commit 0e3a0e4 (reported earlier).
+Step 9: 19 cumulative tests passed. Repository synchronized; previous remote
+ head shown as 0bf48ff in the Step 10 push. Exact Step 9 commit attribution
+ has not been independently verified.
+Step 6 commit: 3207b59 (reported earlier).
+Step 10: 30/30 passed, 1 warning, 3.10 seconds, 11 December 2026.
+ Breakdown: backend 3, simulator 4, failure engine 12, monitoring 11.
+ Monitoring tests: healthy scan, failed detection, severity, degraded detection,
+ duplicate prevention, multiple failures, list, lookup, invalid ID, summary, reset.
+ Earlier NameError in test_main.py corrected; regression suite now passes.
+ Latest confirmed commit: 924d8ef
+ Message: feat: implement monitoring agent and incident registry
+ 6 files changed, 549 insertions, 3 deletions; push main -> main successful.
+ Final git status: clean, up to date with origin/main.
+ Warning: StarletteDeprecationWarning for httpx with starlette.testclient;
+ dependency change deferred pending compatibility testing.
+
+10. ORIGINAL ROADMAP / NEXT ACTION
+[Done] 1–6 Environment and project setup
+[Done] 7 FastAPI backend
+[Done] 8 Enterprise simulator
+[Done] 9 Failure injection engine
+[Done] 10 Monitoring Agent
+[Next] 11 Investigation Agent
+[Todo] 12 Recovery Agent
+[Todo] 13 Validation Agent
+[Todo] 14 Multi-agent orchestration
+[Todo] 15 Governance and human approval
+[Todo] 16 Database persistence and audit trail
+[Todo] 17 RAG knowledge base
+[Todo] 18 React frontend and command center
+[Todo] 19 End-to-end integration testing
+[Todo] 20 Competition deployment and demonstration
+Step 11 proposed: investigate incident evidence, generate probable root cause,
+confidence/uncertainty and recovery recommendation. Common interface for demo
+and AI reasoning. Proposed mappings (not implemented): HTTP_503 restart;
+HTTP_504 controlled retry; HTTP_401 refresh token; database connection failure
+reconnect; high latency diagnostics; unknown error human escalation. These are
+hypotheses/recommendations, not proof of root cause or authorization to execute.
+Later scenarios: idempotent replay, high-risk approval, unknown escalation,
+failed retry and validation. Competition demo should show full incident lifecycle.
+
+11. LIMITATIONS AND RISKS
+No known immediate blocker. Current monitoring is deterministic and manually
+triggered, not continuous or LLM-powered. State is volatile and single-process.
+Service/event snapshots are separate, so concurrency consistency needs work.
+Deduplication is one unresolved incident per service; recurrence and changed
+failure evidence need lifecycle handling. Manual restart currently repairs all
+simulated failures; failure-specific recovery must be implemented. No actual
+enterprise integrations, authentication, authorization, governance enforcement,
+durable audit trail or frontend yet. Reset clears demo history. Do not expose
+current unauthenticated mutation endpoints publicly. Test success does not
+establish production readiness or real-world recovery effectiveness.
+
+12. TRACKER MAINTENANCE PROTOCOL
+Suggested canonical location: docs/NEXUS_AI_Master_Project_Tracker.txt
+At each milestone: update implemented features, files/APIs, design decisions,
+actual tests and warnings, limitations, next step and dated change log. Review
+staged changes, commit code plus tracker, push and confirm clean status. Record
+confirmed commit hash after commit (in the next tracker revision or a separate
+ documentation commit; a commit cannot contain its own final hash).
+Use git status; git diff --cached --stat; git commit; git push; git status.
+Never record planned functionality as completed. Keep prior milestone history.
+Do not include API keys or credentials. ChatGPT cannot automatically modify
+this offline file; request/receive updated tracker content at each milestone
+and replace the local copy, or provide the latest copy when resuming work.
+
+13. CHANGE LOG
+2026-12-11 | Revision 1.0 | Initial consolidated baseline through Step 10.
+Evidence: conversation implementation instructions and user-reported terminal
+output. Local source files and remote repository were not independently audited.
+Next: Step 11 Investigation Agent; preserve original agents-first sequence.
+====================================================================
