@@ -31,7 +31,11 @@ def test_agents():
 
     assert data["total_agents"] == 4
     assert len(data["agents"]) == 4
+    assert data["agents"][0]["status"] == "available"
+
     assert all(
         agent["status"] == "planned"
-        for agent in data["agents"]
+        for agent in data["agents"][1:]
     )
+
+    

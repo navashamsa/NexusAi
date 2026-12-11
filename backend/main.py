@@ -16,6 +16,9 @@ from backend.simulator.failure_engine import (
     get_supported_failures,
 )
 
+from backend.agents.monitoring_agent import monitoring_agent
+
+from backend.services.incident_registry import incident_registry
 
 
 app = FastAPI(
@@ -56,7 +59,7 @@ def get_agents():
                 "id": "AGENT-001",
                 "name": "Monitoring Agent",
                 "responsibility": "Detect operational failures",
-                "status": "planned"
+                "status": "available"
             },
             {
                 "id": "AGENT-002",
@@ -174,4 +177,49 @@ def get_events():
 
 @app.post("/simulator/reset", tags=["Enterprise Simulator"])
 def reset_simulator():
-    return enterprise_simulator.reset()
+    result = enterprise_simulator.reset()
+    incident_registry.reset()
+
+    return result
+
+
+@app.post(
+    "/agents/monitoring/scan",
+    tags=["Monitoring Agent"]
+)
+def run_monitoring_agent():
+    return monitoring_agent.scan()
+
+
+@app.get("/incidents", tags=["Incidents"])
+def get_incidents():
+    incidents = incident_registry.get_all_incidents()
+
+    return {
+        "total_incidents": len(incidents),
+        "incidents": incidents
+    }
+
+
+@app.get("/incidents/summary", tags=["Incidents"])
+def get_incident_summary():
+    return incident_registry.get_summary()
+
+
+@app.get(
+    "/incidents/{incident_id}",
+    tags=["Incidents"]
+)
+def get_incident(incident_id: str):
+    incident = incident_registry.get_incident(
+        incident_id
+    )
+
+    if incident is None:
+        raise HTTPException(
+            status_code=404,
+            detail=f"Incident {incident_id} not found"
+        )
+
+    return incident
+
