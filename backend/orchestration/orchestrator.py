@@ -7,6 +7,7 @@ from backend.agents.validation_agent import validation_agent
 from backend.models.incident import IncidentStatus
 from backend.models.investigation import InvestigationMode
 from backend.models.orchestration import OrchestrationResult
+from backend.governance.governance_service import governance_service
 from backend.services.incident_registry import incident_registry
 
 
@@ -56,6 +57,7 @@ class MultiAgentOrchestrator:
         investigation = None
         recovery = None
         validation = None
+        governance = None
 
         if incident.status == IncidentStatus.OPEN:
             investigation_result = investigation_agent.investigate(
@@ -65,6 +67,21 @@ class MultiAgentOrchestrator:
             investigation = self._dump(investigation_result)
             stages.append("investigation")
             incident = incident_registry.get_incident(selected_id)
+
+        if incident.status == IncidentStatus.INVESTIGATING:
+            recommended_action = recovery_agent.get_recommended_action(incident)
+            if governance_service.requires_approval(recommended_action):
+                existing_approval = governance_service.get_approval_for_incident(
+                    incident.incident_id
+                )
+                if existing_approval is None or existing_approval.status.value == "pending":
+                    governance_result = governance_service.request_approval(
+                        incident,
+                        recommended_action,
+                    )
+                    governance = self._dump(governance_result)
+                    stages.append("governance")
+                    incident = incident_registry.get_incident(selected_id)
 
         if incident.status == IncidentStatus.INVESTIGATING:
             recovery_result = recovery_agent.recover(incident)
@@ -100,6 +117,7 @@ class MultiAgentOrchestrator:
             investigation=investigation,
             recovery=recovery,
             validation=validation,
+            governance=governance,
             message=message,
         )
 

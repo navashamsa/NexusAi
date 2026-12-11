@@ -29,11 +29,12 @@ def test_agents():
 
     data = response.json()
 
-    assert data["total_agents"] == 5
-    assert len(data["agents"]) == 5
+    assert data["total_agents"] == 6
+    assert len(data["agents"]) == 6
     assert data["agents"][0]["status"] == "available"
     assert data["agents"][1]["status"] == "available"
     assert data["agents"][2]["status"] == "available"
     assert data["agents"][3]["status"] == "available"
     assert data["agents"][4]["status"] == "available"
+    assert data["agents"][5]["status"] == "available"
 

@@ -5,6 +5,7 @@ from fastapi.testclient import TestClient
 from backend.main import app
 from backend.services.incident_registry import incident_registry
 from backend.simulator.enterprise import enterprise_simulator
+from backend.governance.governance_service import governance_service
 
 
 client = TestClient(app)
@@ -14,9 +15,11 @@ client = TestClient(app)
 def reset_environment():
     enterprise_simulator.reset()
     incident_registry.reset()
+    governance_service.reset()
     yield
     enterprise_simulator.reset()
     incident_registry.reset()
+    governance_service.reset()
 
 
 def create_investigated_incident(failure_type="service_unavailable"):
@@ -38,8 +41,19 @@ def create_investigated_incident(failure_type="service_unavailable"):
     return incident_id
 
 
+def approve_high_risk_recovery(incident_id):
+    requested = client.post(f"/incidents/{incident_id}/approval-request")
+    assert requested.status_code == 200
+    decided = client.post(
+        f"/incidents/{incident_id}/approval",
+        json={"approved": True, "approver": "test-operator"},
+    )
+    assert decided.status_code == 200
+
+
 def test_restart_recovery_restores_service_and_moves_incident_to_recovering():
     incident_id = create_investigated_incident()
+    approve_high_risk_recovery(incident_id)
 
     response = client.post(f"/incidents/{incident_id}/recover")
 
@@ -72,6 +86,9 @@ def test_recovery_uses_failure_specific_allowlisted_action(
     expected_action,
 ):
     incident_id = create_investigated_incident(failure_type)
+
+    if failure_type == "database_connection":
+        approve_high_risk_recovery(incident_id)
 
     response = client.post(f"/incidents/{incident_id}/recover")
 

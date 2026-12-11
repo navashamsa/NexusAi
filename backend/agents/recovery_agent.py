@@ -1,5 +1,6 @@
 from backend.models.incident import Incident, IncidentStatus
 from backend.models.recovery import RecoveryAction, RecoveryResult
+from backend.governance.governance_service import governance_service
 from backend.services.incident_registry import incident_registry
 from backend.simulator.enterprise import enterprise_simulator
 
@@ -47,6 +48,15 @@ class RecoveryAgent:
 
         recommended_action = self.get_recommended_action(incident)
         selected_action = action or recommended_action
+
+        if governance_service.requires_approval(selected_action):
+            approval = governance_service.get_approval_for_incident(
+                incident.incident_id
+            )
+            if approval is None or approval.status.value != "approved":
+                raise RecoveryPreconditionError(
+                    "Human approval is required before this recovery action."
+                )
 
         if selected_action not in RECOVERY_ALLOWLIST:
             raise RecoveryActionError(

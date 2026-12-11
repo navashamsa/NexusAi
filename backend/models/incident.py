@@ -67,6 +67,14 @@ class Incident(BaseModel):
     validation_checks: dict = Field(default_factory=dict)
     validated_at: datetime | None = None
 
+    approval_id: str | None = None
+    approval_action: str | None = None
+    approval_status: str | None = None
+    approval_approver: str | None = None
+    approval_reason: str | None = None
+    approval_requested_at: datetime | None = None
+    approval_decided_at: datetime | None = None
+
     evidence: dict = Field(default_factory=dict)
 
     created_at: datetime = Field(

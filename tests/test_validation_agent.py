@@ -5,6 +5,7 @@ from fastapi.testclient import TestClient
 from backend.main import app
 from backend.services.incident_registry import incident_registry
 from backend.simulator.enterprise import enterprise_simulator
+from backend.governance.governance_service import governance_service
 
 
 client = TestClient(app)
@@ -14,9 +15,11 @@ client = TestClient(app)
 def reset_environment():
     enterprise_simulator.reset()
     incident_registry.reset()
+    governance_service.reset()
     yield
     enterprise_simulator.reset()
     incident_registry.reset()
+    governance_service.reset()
 
 
 def create_recovering_incident(failure_type="service_unavailable"):
@@ -34,6 +37,15 @@ def create_recovering_incident(failure_type="service_unavailable"):
         json={"mode": "demo"},
     )
     assert investigated.status_code == 200
+
+    if failure_type == "service_unavailable":
+        requested = client.post(f"/incidents/{incident_id}/approval-request")
+        assert requested.status_code == 200
+        approved = client.post(
+            f"/incidents/{incident_id}/approval",
+            json={"approved": True, "approver": "test-operator"},
+        )
+        assert approved.status_code == 200
 
     recovered = client.post(f"/incidents/{incident_id}/recover")
     assert recovered.status_code == 200

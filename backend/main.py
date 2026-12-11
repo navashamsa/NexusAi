@@ -14,6 +14,10 @@ from backend.models.failure import FailureRequest
 from backend.models.investigation import InvestigationRequest
 from backend.models.recovery import RecoveryRequest
 from backend.models.orchestration import OrchestrationRequest
+from backend.models.governance import (
+    ApprovalDecisionRequest,
+    ApprovalRequestBody,
+)
 from backend.agents.investigation_agent import (
     InvestigationConfigurationError,
     investigation_agent,
@@ -36,6 +40,10 @@ from backend.agents.monitoring_agent import monitoring_agent
 from backend.orchestration.orchestrator import (
     OrchestrationIncidentError,
     multi_agent_orchestrator,
+)
+from backend.governance.governance_service import (
+    GovernancePreconditionError,
+    governance_service,
 )
 
 from backend.services.incident_registry import incident_registry
@@ -73,7 +81,7 @@ def health_check():
 @app.get("/agents", tags=["Agents"])
 def get_agents():
     return {
-        "total_agents": 5,
+        "total_agents": 6,
         "agents": [
             {
                 "id": "AGENT-001",
@@ -103,6 +111,12 @@ def get_agents():
                 "id": "AGENT-005",
                 "name": "Multi-Agent Orchestrator",
                 "responsibility": "Coordinate the incident lifecycle",
+                "status": "available"
+            },
+            {
+                "id": "AGENT-006",
+                "name": "Governance Agent",
+                "responsibility": "Enforce recovery approval policy",
                 "status": "available"
             }
         ]
@@ -205,6 +219,7 @@ def get_events():
 def reset_simulator():
     result = enterprise_simulator.reset()
     incident_registry.reset()
+    governance_service.reset()
 
     return result
 
@@ -338,4 +353,51 @@ def run_orchestration(request: OrchestrationRequest | None = None):
         )
     except OrchestrationIncidentError as exc:
         raise HTTPException(status_code=404, detail=str(exc)) from exc
+
+
+@app.post(
+    "/incidents/{incident_id}/approval-request",
+    tags=["Governance"],
+)
+def request_incident_approval(
+    incident_id: str,
+    request: ApprovalRequestBody | None = None,
+):
+    incident = incident_registry.get_incident(incident_id)
+    if incident is None:
+        raise HTTPException(
+            status_code=404,
+            detail=f"Incident {incident_id} not found",
+        )
+
+    action = (
+        request.action
+        if request and request.action
+        else recovery_agent.get_recommended_action(incident)
+    )
+    try:
+        return governance_service.request_approval(incident, action)
+    except GovernancePreconditionError as exc:
+        raise HTTPException(status_code=409, detail=str(exc)) from exc
+
+
+@app.post(
+    "/incidents/{incident_id}/approval",
+    tags=["Governance"],
+)
+def decide_incident_approval(
+    incident_id: str,
+    request: ApprovalDecisionRequest,
+):
+    incident = incident_registry.get_incident(incident_id)
+    if incident is None:
+        raise HTTPException(
+            status_code=404,
+            detail=f"Incident {incident_id} not found",
+        )
+
+    try:
+        return governance_service.decide(incident, request)
+    except GovernancePreconditionError as exc:
+        raise HTTPException(status_code=409, detail=str(exc)) from exc
 

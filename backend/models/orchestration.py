@@ -23,6 +23,7 @@ class OrchestrationResult(BaseModel):
     investigation: dict[str, Any] | None = None
     recovery: dict[str, Any] | None = None
     validation: dict[str, Any] | None = None
+    governance: dict[str, Any] | None = None
     message: str
     started_at: datetime = Field(
         default_factory=lambda: datetime.now(timezone.utc)

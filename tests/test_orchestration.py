@@ -4,6 +4,7 @@ from fastapi.testclient import TestClient
 from backend.main import app
 from backend.services.incident_registry import incident_registry
 from backend.simulator.enterprise import enterprise_simulator
+from backend.governance.governance_service import governance_service
 
 
 client = TestClient(app)
@@ -13,12 +14,14 @@ client = TestClient(app)
 def reset_environment():
     enterprise_simulator.reset()
     incident_registry.reset()
+    governance_service.reset()
     yield
     enterprise_simulator.reset()
     incident_registry.reset()
+    governance_service.reset()
 
 
-def test_orchestration_runs_complete_incident_lifecycle():
+def test_orchestration_requests_approval_before_high_risk_recovery():
     injected = client.post(
         "/services/SVC-001/inject-failure",
         json={"failure_type": "service_unavailable"},
@@ -29,17 +32,38 @@ def test_orchestration_runs_complete_incident_lifecycle():
 
     assert response.status_code == 200
     result = response.json()
-    assert result["status"] == "completed"
+    assert result["status"] == "stopped"
     assert result["stages"] == [
         "monitoring",
         "investigation",
+        "governance",
+    ]
+    assert result["incident_status"] == "awaiting_approval"
+    assert result["investigation"]["provider"] == "deterministic-demo"
+    assert result["governance"]["approval"]["status"] == "pending"
+    assert result["recovery"] is None
+
+    approved = client.post(
+        f"/incidents/{result['incident_id']}/approval",
+        json={"approved": True, "approver": "test-operator"},
+    )
+    assert approved.status_code == 200
+
+    resumed = client.post(
+        "/agents/orchestration/run",
+        json={"incident_id": result["incident_id"]},
+    )
+    assert resumed.status_code == 200
+    resumed_result = resumed.json()
+    assert resumed_result["status"] == "completed"
+    assert resumed_result["stages"] == [
+        "monitoring",
         "recovery",
         "validation",
     ]
-    assert result["incident_status"] == "resolved"
-    assert result["investigation"]["provider"] == "deterministic-demo"
-    assert result["recovery"]["executed"] is True
-    assert result["validation"]["validation_status"] == "passed"
+    assert resumed_result["incident_status"] == "resolved"
+    assert resumed_result["recovery"]["executed"] is True
+    assert resumed_result["validation"]["validation_status"] == "passed"
 
 
 def test_orchestration_escalates_unknown_failure_without_validation():

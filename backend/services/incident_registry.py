@@ -6,6 +6,7 @@ from backend.models.incident import (
     IncidentStatus,
 )
 from backend.models.investigation import InvestigationResult
+from backend.models.governance import ApprovalRecord
 from backend.models.recovery import RecoveryResult
 from backend.models.validation import ValidationResult
 
@@ -116,6 +117,42 @@ class IncidentRegistry:
             if result.incident_status == IncidentStatus.RESOLVED.value:
                 incident.resolved_at = result.validated_at
 
+            return incident.model_copy(deep=True)
+
+    def update_approval_request(self, approval: ApprovalRecord):
+        with self._lock:
+            incident = self._incidents.get(approval.incident_id)
+
+            if incident is None:
+                return None
+
+            incident.status = IncidentStatus.AWAITING_APPROVAL
+            incident.approval_id = approval.approval_id
+            incident.approval_action = approval.action.value
+            incident.approval_status = approval.status.value
+            incident.approval_requested_at = approval.requested_at
+            incident.updated_at = approval.requested_at
+            return incident.model_copy(deep=True)
+
+    def update_approval_decision(
+        self,
+        approval: ApprovalRecord,
+        incident_status: str,
+    ):
+        with self._lock:
+            incident = self._incidents.get(approval.incident_id)
+
+            if incident is None:
+                return None
+
+            incident.status = IncidentStatus(incident_status)
+            incident.approval_id = approval.approval_id
+            incident.approval_action = approval.action.value
+            incident.approval_status = approval.status.value
+            incident.approval_approver = approval.approver
+            incident.approval_reason = approval.reason
+            incident.approval_decided_at = approval.decided_at
+            incident.updated_at = approval.decided_at
             return incident.model_copy(deep=True)
 
     def get_summary(self):
