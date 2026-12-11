@@ -29,9 +29,10 @@ benefits are targets, not measured results yet.
 
 3. ARCHITECTURE AND TECHNOLOGY
 Current: Python 3.12.10, FastAPI, Uvicorn, Pydantic, pytest, httpx,
-python-dotenv; in-memory simulator with SQLite-backed incident registry.
+python-dotenv; in-memory simulator with SQLite-backed incident registry and
+deterministic local knowledge retrieval.
 Planned: LangGraph orchestration, OpenAI/Ollama reasoning providers,
-ChromaDB/RAG, React/Vite command center.
+vector-backed ChromaDB/RAG expansion, React/Vite command center.
 Flow: Enterprise services -> failure engine -> Monitoring Agent -> incident
 registry -> Investigation Agent -> governance/approval -> Recovery Agent ->
 Validation Agent -> resolved or escalated incident. Audit trail spans workflow.
@@ -127,6 +128,8 @@ POST /agents/orchestration/run              Run the coordinated incident lifecyc
 POST /incidents/{incident_id}/approval-request  Request approval for high-risk recovery
 POST /incidents/{incident_id}/approval      Approve or reject a pending request
 GET /incidents/{incident_id}/audit          Incident lifecycle audit events
+GET /knowledge/search                       Search operational runbook context
+GET /incidents/{incident_id}/knowledge      Retrieve context for an incident
 
 8. MANUAL DEMO / ACCEPTANCE FLOW
 1. POST /simulator/reset; GET /services/summary: total=4, healthy=4.
@@ -170,7 +173,7 @@ Step 10: 30/30 passed, 1 warning, 3.10 seconds, 11 December 2026.
 [Done] 14 Multi-agent orchestration
 [Done] 15 Governance and human approval
 [Done] 16 Database persistence and audit trail
-[Todo] 17 RAG knowledge base
+[Done] 17 RAG knowledge base
 [Todo] 18 React frontend and command center
 [Todo] 19 End-to-end integration testing
 [Todo] 20 Competition deployment and demonstration
@@ -330,4 +333,26 @@ Pylance reports no errors in changed files. Validation: full `python -m pytest
 -v` execution reports 66 passed, 1 warning in 10.39 seconds. The warning
 remains the known Starlette/httpx TestClient deprecation.
 Next action: Step 17 RAG knowledge base; preserve the agents-first sequence.
+2026-12-11 | Revision 1.7 | Step 17 RAG knowledge base completed.
+Implemented files: backend/models/knowledge.py,
+backend/knowledge_base/retriever.py, tests/test_knowledge_base.py.
+Modified files: backend/agents/investigation_agent.py,
+backend/models/investigation.py, backend/main.py.
+Step 17 behavior: built-in operational runbooks are retrieved through a
+deterministic lexical search boundary. Error-code and failure-type matching
+is prioritized, results include source identifiers, snippets, scores and
+metadata, and investigation results expose grounded knowledge context.
+AI investigation receives the retrieved context through a copied incident
+payload; demo mode remains deterministic and does not execute actions.
+The retrieval boundary is intentionally backend-neutral so ChromaDB or
+another vector store can be introduced later without changing agent APIs.
+New endpoints: GET /knowledge/search?q=...&top_k=... and
+GET /incidents/{incident_id}/knowledge. Unknown incidents return 404.
+No new dependency introduced; retrieval uses the Python standard library.
+Pylance reports no errors in changed files. Validation: full
+`python -m pytest -v` execution reports 71 passed, 1 warning in 12.55
+seconds. The warning remains the known Starlette/httpx TestClient
+deprecation.
+Next action: Step 18 React frontend and command center; preserve the
+agents-first sequence.
 ====================================================================

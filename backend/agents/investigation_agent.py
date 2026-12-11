@@ -9,6 +9,7 @@ from backend.models.investigation import (
     InvestigationMode,
     InvestigationResult,
 )
+from backend.knowledge_base.retriever import knowledge_base
 from backend.services.incident_registry import incident_registry
 
 
@@ -188,13 +189,24 @@ class InvestigationAgent:
         mode: InvestigationMode | None = None,
     ) -> InvestigationResult:
         selected_mode = mode or InvestigationMode(settings.execution_mode)
+        knowledge_context = knowledge_base.get_context_for_incident(incident)
 
         if selected_mode == InvestigationMode.DEMO:
             finding = self.demo_investigator.investigate(incident)
             provider = self.demo_investigator.provider_name
         else:
             provider_instance = self._get_ai_provider()
-            finding = provider_instance.investigate(incident)
+            enriched_incident = incident.model_copy(
+                update={
+                    "evidence": {
+                        **incident.evidence,
+                        "knowledge_context": [
+                            context.model_dump() for context in knowledge_context
+                        ],
+                    }
+                }
+            )
+            finding = provider_instance.investigate(enriched_incident)
             provider = getattr(provider_instance, "provider", "configured-ai")
 
         result = InvestigationResult(
@@ -209,6 +221,8 @@ class InvestigationAgent:
                 "severity": incident.severity.value,
                 "source_event_id": incident.source_event_id,
             },
+            knowledge_context=[context.model_dump() for context in knowledge_context],
+            knowledge_sources=[context.source for context in knowledge_context],
             **finding,
         )
 

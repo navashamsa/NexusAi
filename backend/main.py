@@ -5,7 +5,7 @@ from fastapi import FastAPI
 
 from backend.config.settings import settings
 
-from fastapi import HTTPException
+from fastapi import HTTPException, Query
 
 from backend.simulator.enterprise import enterprise_simulator
 
@@ -47,6 +47,7 @@ from backend.governance.governance_service import (
 )
 
 from backend.services.incident_registry import incident_registry
+from backend.knowledge_base.retriever import knowledge_base
 
 
 app = FastAPI(
@@ -239,6 +240,32 @@ def get_incidents():
     return {
         "total_incidents": len(incidents),
         "incidents": incidents
+    }
+
+
+@app.get("/knowledge/search", tags=["Knowledge Base"])
+def search_knowledge(
+    q: str = Query(min_length=1),
+    top_k: int = Query(default=3, ge=1, le=10),
+):
+    results = knowledge_base.search(q, top_k)
+    return {
+        "query": q,
+        "total_results": len(results),
+        "results": results,
+    }
+
+
+@app.get("/incidents/{incident_id}/knowledge", tags=["Knowledge Base"])
+def get_incident_knowledge(incident_id: str):
+    incident = incident_registry.get_incident(incident_id)
+    if incident is None:
+        raise HTTPException(status_code=404, detail=f"Incident {incident_id} not found")
+    results = knowledge_base.get_context_for_incident(incident)
+    return {
+        "incident_id": incident_id,
+        "total_results": len(results),
+        "results": results,
     }
 
 

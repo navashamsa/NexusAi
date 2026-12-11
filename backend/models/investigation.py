@@ -25,6 +25,8 @@ class InvestigationResult(BaseModel):
     recommended_action: str
     rationale: str
     evidence_summary: dict = Field(default_factory=dict)
+    knowledge_context: list[dict] = Field(default_factory=list)
+    knowledge_sources: list[str] = Field(default_factory=list)
     provider: str | None = None
     investigated_at: datetime = Field(
         default_factory=lambda: datetime.now(timezone.utc)
