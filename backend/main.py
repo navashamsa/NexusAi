@@ -22,6 +22,10 @@ from backend.agents.recovery_agent import (
     RecoveryPreconditionError,
     recovery_agent,
 )
+from backend.agents.validation_agent import (
+    ValidationPreconditionError,
+    validation_agent,
+)
 
 from backend.simulator.failure_engine import (
     get_supported_failures,
@@ -88,7 +92,7 @@ def get_agents():
                 "id": "AGENT-004",
                 "name": "Validation Agent",
                 "responsibility": "Validate system recovery",
-                "status": "planned"
+                "status": "available"
             }
         ]
     }
@@ -290,4 +294,23 @@ def recover_incident(
         raise HTTPException(status_code=409, detail=str(exc)) from exc
     except RecoveryActionError as exc:
         raise HTTPException(status_code=422, detail=str(exc)) from exc
+
+
+@app.post(
+    "/incidents/{incident_id}/validate",
+    tags=["Validation Agent"],
+)
+def validate_incident(incident_id: str):
+    incident = incident_registry.get_incident(incident_id)
+
+    if incident is None:
+        raise HTTPException(
+            status_code=404,
+            detail=f"Incident {incident_id} not found",
+        )
+
+    try:
+        return validation_agent.validate(incident)
+    except ValidationPreconditionError as exc:
+        raise HTTPException(status_code=409, detail=str(exc)) from exc
 

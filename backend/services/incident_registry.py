@@ -7,6 +7,7 @@ from backend.models.incident import (
 )
 from backend.models.investigation import InvestigationResult
 from backend.models.recovery import RecoveryResult
+from backend.models.validation import ValidationResult
 
 
 class IncidentRegistry:
@@ -95,6 +96,25 @@ class IncidentRegistry:
 
             if result.executed:
                 incident.recovery_executed_at = result.executed_at
+
+            return incident.model_copy(deep=True)
+
+    def update_validation(self, result: ValidationResult):
+        with self._lock:
+            incident = self._incidents.get(result.incident_id)
+
+            if incident is None:
+                return None
+
+            incident.status = IncidentStatus(result.incident_status)
+            incident.validation_status = result.validation_status
+            incident.validation_message = result.message
+            incident.validation_checks = result.checks
+            incident.validated_at = result.validated_at
+            incident.updated_at = result.validated_at
+
+            if result.incident_status == IncidentStatus.RESOLVED.value:
+                incident.resolved_at = result.validated_at
 
             return incident.model_copy(deep=True)
 

@@ -34,10 +34,11 @@ def test_agents():
     assert data["agents"][0]["status"] == "available"
     assert data["agents"][1]["status"] == "available"
     assert data["agents"][2]["status"] == "available"
+    assert data["agents"][3]["status"] == "available"
 
     assert all(
         agent["status"] == "planned"
-        for agent in data["agents"][3:]
+        for agent in data["agents"][4:]
     )
 
     

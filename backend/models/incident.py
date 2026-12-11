@@ -62,6 +62,11 @@ class Incident(BaseModel):
     recovery_attempts: int = Field(default=0, ge=0)
     recovery_executed_at: datetime | None = None
 
+    validation_status: str | None = None
+    validation_message: str | None = None
+    validation_checks: dict = Field(default_factory=dict)
+    validated_at: datetime | None = None
+
     evidence: dict = Field(default_factory=dict)
 
     created_at: datetime = Field(
