@@ -13,6 +13,7 @@ from backend.simulator.enterprise import enterprise_simulator
 from backend.models.failure import FailureRequest
 from backend.models.investigation import InvestigationRequest
 from backend.models.recovery import RecoveryRequest
+from backend.models.orchestration import OrchestrationRequest
 from backend.agents.investigation_agent import (
     InvestigationConfigurationError,
     investigation_agent,
@@ -32,6 +33,10 @@ from backend.simulator.failure_engine import (
 )
 
 from backend.agents.monitoring_agent import monitoring_agent
+from backend.orchestration.orchestrator import (
+    OrchestrationIncidentError,
+    multi_agent_orchestrator,
+)
 
 from backend.services.incident_registry import incident_registry
 
@@ -68,7 +73,7 @@ def health_check():
 @app.get("/agents", tags=["Agents"])
 def get_agents():
     return {
-        "total_agents": 4,
+        "total_agents": 5,
         "agents": [
             {
                 "id": "AGENT-001",
@@ -92,6 +97,12 @@ def get_agents():
                 "id": "AGENT-004",
                 "name": "Validation Agent",
                 "responsibility": "Validate system recovery",
+                "status": "available"
+            },
+            {
+                "id": "AGENT-005",
+                "name": "Multi-Agent Orchestrator",
+                "responsibility": "Coordinate the incident lifecycle",
                 "status": "available"
             }
         ]
@@ -313,4 +324,18 @@ def validate_incident(incident_id: str):
         return validation_agent.validate(incident)
     except ValidationPreconditionError as exc:
         raise HTTPException(status_code=409, detail=str(exc)) from exc
+
+
+@app.post(
+    "/agents/orchestration/run",
+    tags=["Multi-Agent Orchestration"],
+)
+def run_orchestration(request: OrchestrationRequest | None = None):
+    try:
+        return multi_agent_orchestrator.run(
+            request.incident_id if request else None,
+            request.mode if request else None,
+        )
+    except OrchestrationIncidentError as exc:
+        raise HTTPException(status_code=404, detail=str(exc)) from exc
 
