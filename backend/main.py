@@ -5,6 +5,10 @@ from fastapi import FastAPI
 
 from backend.config.settings import settings
 
+from fastapi import HTTPException
+
+from backend.simulator.enterprise import enterprise_simulator
+
 
 app = FastAPI(
     title=settings.app_name,
@@ -66,3 +70,36 @@ def get_agents():
             }
         ]
     }
+
+@app.get("/services", tags=["Enterprise Simulator"])
+def get_services():
+    return {
+        "total_services": len(
+            enterprise_simulator.get_all_services()
+        ),
+        "services": enterprise_simulator.get_all_services()
+    }
+
+
+@app.get(
+    "/services/summary",
+    tags=["Enterprise Simulator"]
+)
+def get_service_summary():
+    return enterprise_simulator.get_summary()
+
+
+@app.get(
+    "/services/{service_id}",
+    tags=["Enterprise Simulator"]
+)
+def get_service(service_id: str):
+    service = enterprise_simulator.get_service(service_id)
+
+    if service is None:
+        raise HTTPException(
+            status_code=404,
+            detail=f"Service {service_id} not found"
+        )
+
+    return service
