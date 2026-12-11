@@ -177,7 +177,7 @@ Step 10: 30/30 passed, 1 warning, 3.10 seconds, 11 December 2026.
 [Done] 17 RAG knowledge base
 [Done] 18 React frontend and command center
 [Done] 19 End-to-end integration testing
-[Todo] 20 Competition deployment and demonstration
+[Done] 20 Competition deployment and demonstration
 Step 11 proposed: investigate incident evidence, generate probable root cause,
 confidence/uncertainty and recovery recommendation. Common interface for demo
 and AI reasoning. Proposed mappings (not implemented): HTTP_503 restart;
@@ -388,4 +388,23 @@ warning remains the known Starlette/httpx TestClient deprecation.
 No production architecture or dependencies were changed.
 Next action: Step 20 competition deployment and demonstration; preserve the
 roadmap.
+2026-12-11 | Revision 2.0 | Step 20 competition deployment and demonstration completed.
+Implemented files: README.md, docs/COMPETITION_DEMO_RUNBOOK.md,
+docs/DEPLOYMENT_CHECKLIST.md, scripts/verify_deployment.ps1.
+Step 20 behavior: the repository now has a standalone Windows launch guide,
+judge-ready five-minute demonstration flow, pre-demo deployment checklist,
+safety boundaries, recovery guidance and a repeatable PowerShell smoke test.
+The smoke test validates health, reset, service inventory, failure injection,
+monitoring, incident-specific orchestration, RAG context, human approval,
+recovery, validation, resolution and the six-event audit trail.
+No UiPath or Docker dependency introduced; no credentials are hardcoded.
+Validation: PowerShell syntax check passed, deployment smoke test passed with
+DEPLOYMENT_SMOKE_TEST=PASS, frontend `npm run build` passed, and the full
+backend regression baseline remains 74 tests with no failures. The known
+Starlette/httpx TestClient deprecation warning remains.
+No production architecture changes were made. The platform is ready for the
+competition demonstration; production connectors and live integrations remain
+outside the current MVP scope.
+Next action: competition submission/demo rehearsal and future production
+integration planning.
 ====================================================================

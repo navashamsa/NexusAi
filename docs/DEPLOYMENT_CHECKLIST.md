@@ -1,0 +1,52 @@
+# NEXUS AI Deployment Checklist
+
+## Before the demonstration
+
+- [ ] Windows machine has Python 3.12 and Node.js installed.
+- [ ] Repository is on the intended `main` commit.
+- [ ] `.venv` exists and `python -m pytest -v` passes.
+- [ ] `frontend\node_modules` is installed and `npm run build` passes.
+- [ ] `.env` is not committed; use `.env.example` as the configuration template.
+- [ ] Keep `NEXUS_EXECUTION_MODE=demo` for the no-credential demonstration.
+- [ ] Confirm ports 8000 and 5173 are available.
+- [ ] Run `scripts\verify_deployment.ps1` once before presenting.
+
+## Launch commands
+
+Backend:
+
+```powershell
+.\.venv\Scripts\Activate.ps1
+python -m uvicorn backend.main:app --host 127.0.0.1 --port 8000
+```
+
+Frontend:
+
+```powershell
+cd frontend
+npm run dev -- --host 127.0.0.1
+```
+
+## Safety checks
+
+- [ ] Demo mode is visibly labelled in the command center.
+- [ ] High-risk restart/database reconnect actions pause for approval.
+- [ ] Unknown failures escalate without automated recovery.
+- [ ] Diagnostic-only latency handling does not claim recovery.
+- [ ] Audit records are visible through `GET /incidents/{id}/audit`.
+- [ ] No API key, token, or private endpoint is shown on screen.
+
+## Recovery plan
+
+- Reset the simulator with `POST /simulator/reset` or restart the backend.
+- If the frontend is unavailable, use Swagger at `/docs`.
+- If an incident remains active, run the smoke test again; each test begins
+  with a simulator and registry reset.
+- If the API is unavailable, verify the backend terminal and port 8000 before
+  restarting the frontend.
+
+## Known limitation
+
+The enterprise environment is a deterministic simulator, not a live
+production integration. The demonstrated business value is an MVP target;
+production connectors, vector-backed RAG, and LangGraph remain future work.

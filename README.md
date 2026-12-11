@@ -1,0 +1,63 @@
+# NEXUS AI
+
+NEXUS AI is an Autonomous Enterprise Operations Platform that detects
+simulated enterprise failures, investigates probable causes, requests human
+approval for high-risk recovery, executes governed actions, validates the
+result, and preserves an audit trail.
+
+## Quick start on Windows
+
+Use PowerShell from the repository root:
+
+```powershell
+.\.venv\Scripts\Activate.ps1
+python -m pip install -r requirements.txt
+python -m uvicorn backend.main:app --reload
+```
+
+In a second terminal:
+
+```powershell
+cd frontend
+npm install
+npm run dev
+```
+
+Open the command center at <http://localhost:5173> or the API documentation
+at <http://127.0.0.1:8000/docs>.
+
+The default execution mode is deterministic demo mode and does not require an
+AI API key. Configuration is documented in [.env.example](.env.example).
+
+## Verification
+
+Run the complete backend regression suite:
+
+```powershell
+python -m pytest -v
+```
+
+Run the deployment smoke test while the backend is running:
+
+```powershell
+.\scripts\verify_deployment.ps1
+```
+
+The smoke test exercises reset, health, service inventory, failure injection,
+monitoring, investigation, knowledge retrieval, approval, recovery,
+validation, resolution, and audit retrieval.
+
+## Competition demonstration
+
+Follow [COMPETITION_DEMO_RUNBOOK.md](docs/COMPETITION_DEMO_RUNBOOK.md) for the
+judge-ready five-minute scenario and [DEPLOYMENT_CHECKLIST.md](docs/DEPLOYMENT_CHECKLIST.md)
+for pre-demo preparation and recovery steps.
+
+## Architecture constraints
+
+- Standalone Windows execution; Docker and UiPath are not required.
+- Demo mode is deterministic and safe to run without paid services.
+- Recovery actions are allowlisted and high-risk actions require approval.
+- SQLite stores incident snapshots, approvals, and lifecycle audit events.
+- The React frontend is a command center over the existing FastAPI API; it
+  does not bypass governance or execute recovery directly.
