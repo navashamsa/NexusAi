@@ -29,15 +29,15 @@ benefits are targets, not measured results yet.
 
 3. ARCHITECTURE AND TECHNOLOGY
 Current: Python 3.12.10, FastAPI, Uvicorn, Pydantic, pytest, httpx,
-python-dotenv; in-memory simulator and incident registry.
+python-dotenv; in-memory simulator with SQLite-backed incident registry.
 Planned: LangGraph orchestration, OpenAI/Ollama reasoning providers,
-SQLite persistence, ChromaDB/RAG, React/Vite command center.
+ChromaDB/RAG, React/Vite command center.
 Flow: Enterprise services -> failure engine -> Monitoring Agent -> incident
 registry -> Investigation Agent -> governance/approval -> Recovery Agent ->
 Validation Agent -> resolved or escalated incident. Audit trail spans workflow.
 Simulator, failure engine, monitoring, investigation, recovery, validation,
-orchestration and incident registry are implemented today; later workflow
-layers remain.
+orchestration, governance, SQLite persistence and incident registry are
+implemented today; later workflow layers remain.
 
 4. DEVELOPMENT ENVIRONMENT
 Windows project: C:\Dubai Chamber\Nexus AI
@@ -60,7 +60,8 @@ backend/models/event.py — operational event model
 backend/models/incident.py — incident lifecycle and evidence model
 backend/simulator/enterprise.py — service state, failures, restart, events/reset
 backend/simulator/failure_engine.py — supported failure definitions
-backend/services/incident_registry.py — in-memory incident store/deduplication
+backend/services/incident_registry.py — incident registry and persistence adapter
+backend/database/sqlite_store.py — SQLite incident snapshots and audit events
 backend/agents/monitoring_agent.py — health scan and incident detection
 backend/orchestration/, governance/, database/, knowledge_base/ — modular workflow modules
 frontend/ — planned UI; docs/ — documentation
@@ -125,6 +126,7 @@ POST /incidents/{incident_id}/recover      Execute allowlisted recovery action
 POST /agents/orchestration/run              Run the coordinated incident lifecycle
 POST /incidents/{incident_id}/approval-request  Request approval for high-risk recovery
 POST /incidents/{incident_id}/approval      Approve or reject a pending request
+GET /incidents/{incident_id}/audit          Incident lifecycle audit events
 
 8. MANUAL DEMO / ACCEPTANCE FLOW
 1. POST /simulator/reset; GET /services/summary: total=4, healthy=4.
@@ -167,7 +169,7 @@ Step 10: 30/30 passed, 1 warning, 3.10 seconds, 11 December 2026.
 [Done] 13 Validation Agent
 [Done] 14 Multi-agent orchestration
 [Done] 15 Governance and human approval
-[Todo] 16 Database persistence and audit trail
+[Done] 16 Database persistence and audit trail
 [Todo] 17 RAG knowledge base
 [Todo] 18 React frontend and command center
 [Todo] 19 End-to-end integration testing
@@ -311,4 +313,21 @@ Pylance reports no errors in changed files. Validation: full `python -m pytest
 the known Starlette/httpx TestClient deprecation.
 Next action: Step 16 Database persistence and audit trail; preserve the
 agents-first sequence.
+2026-12-11 | Revision 1.6 | Step 16 Database persistence and audit trail
+completed.
+Implemented files: backend/database/sqlite_store.py,
+tests/test_database_persistence.py.
+Modified files: backend/config/settings.py,
+backend/governance/governance_service.py, backend/main.py,
+backend/services/incident_registry.py.
+Step 16 behavior: incident snapshots and approval records persist in SQLite;
+the registry rehydrates incidents on startup, and lifecycle transitions append
+audit events for creation, investigation, approval, recovery and validation.
+New endpoint: GET /incidents/{incident_id}/audit. Database location is
+configurable with NEXUS_DATABASE_PATH and defaults to data/nexus_ai.db.
+No new dependency introduced; SQLite is provided by the Python standard library.
+Pylance reports no errors in changed files. Validation: full `python -m pytest
+-v` execution reports 66 passed, 1 warning in 10.39 seconds. The warning
+remains the known Starlette/httpx TestClient deprecation.
+Next action: Step 17 RAG knowledge base; preserve the agents-first sequence.
 ====================================================================

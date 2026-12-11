@@ -265,6 +265,26 @@ def get_incident(incident_id: str):
     return incident
 
 
+@app.get(
+    "/incidents/{incident_id}/audit",
+    tags=["Incidents"],
+)
+def get_incident_audit(incident_id: str):
+    audit_events = incident_registry.get_audit_events(incident_id)
+
+    if audit_events is None:
+        raise HTTPException(
+            status_code=404,
+            detail=f"Incident {incident_id} not found",
+        )
+
+    return {
+        "incident_id": incident_id,
+        "total_events": len(audit_events),
+        "events": audit_events,
+    }
+
+
 @app.post(
     "/incidents/{incident_id}/investigate",
     tags=["Investigation Agent"],

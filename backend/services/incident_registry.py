@@ -9,13 +9,27 @@ from backend.models.investigation import InvestigationResult
 from backend.models.governance import ApprovalRecord
 from backend.models.recovery import RecoveryResult
 from backend.models.validation import ValidationResult
+from backend.database.sqlite_store import SQLiteStore, database_store
 
 
 class IncidentRegistry:
 
-    def __init__(self):
+    def __init__(self, store: SQLiteStore | None = None):
         self._lock = RLock()
         self._incidents: dict[str, Incident] = {}
+        self._store = store or database_store
+        for incident in self._store.load_incidents():
+            self._incidents[incident.incident_id] = incident
+
+    def _persist(self, incident: Incident, action: str, actor: str, details: dict):
+        self._store.save_incident(incident)
+        self._store.record_audit(
+            incident.incident_id,
+            action,
+            actor,
+            details,
+            incident.updated_at.isoformat(),
+        )
 
     def create_incident(self, incident: Incident):
         with self._lock:
@@ -28,6 +42,12 @@ class IncidentRegistry:
 
             self._incidents[incident.incident_id] = (
                 incident.model_copy(deep=True)
+            )
+            self._persist(
+                incident,
+                "incident_created",
+                incident.detected_by,
+                {"status": incident.status.value},
             )
 
             return incident.model_copy(deep=True), True
@@ -79,6 +99,12 @@ class IncidentRegistry:
             incident.investigator_provider = result.provider
             incident.investigated_at = result.investigated_at
             incident.updated_at = result.investigated_at
+            self._persist(
+                incident,
+                "investigation_completed",
+                result.agent_name,
+                result.model_dump(mode="json"),
+            )
 
             return incident.model_copy(deep=True)
 
@@ -97,6 +123,13 @@ class IncidentRegistry:
 
             if result.executed:
                 incident.recovery_executed_at = result.executed_at
+
+            self._persist(
+                incident,
+                "recovery_completed",
+                result.agent_name,
+                result.model_dump(mode="json"),
+            )
 
             return incident.model_copy(deep=True)
 
@@ -117,6 +150,13 @@ class IncidentRegistry:
             if result.incident_status == IncidentStatus.RESOLVED.value:
                 incident.resolved_at = result.validated_at
 
+            self._persist(
+                incident,
+                "validation_completed",
+                result.agent_name,
+                result.model_dump(mode="json"),
+            )
+
             return incident.model_copy(deep=True)
 
     def update_approval_request(self, approval: ApprovalRecord):
@@ -132,6 +172,13 @@ class IncidentRegistry:
             incident.approval_status = approval.status.value
             incident.approval_requested_at = approval.requested_at
             incident.updated_at = approval.requested_at
+            self._store.save_approval(approval)
+            self._persist(
+                incident,
+                "approval_requested",
+                approval.requested_by,
+                approval.model_dump(mode="json"),
+            )
             return incident.model_copy(deep=True)
 
     def update_approval_decision(
@@ -153,6 +200,13 @@ class IncidentRegistry:
             incident.approval_reason = approval.reason
             incident.approval_decided_at = approval.decided_at
             incident.updated_at = approval.decided_at
+            self._store.save_approval(approval)
+            self._persist(
+                incident,
+                "approval_decided",
+                approval.approver or "Governance Agent",
+                approval.model_dump(mode="json"),
+            )
             return incident.model_copy(deep=True)
 
     def get_summary(self):
@@ -170,9 +224,15 @@ class IncidentRegistry:
 
         return summary
 
+    def get_audit_events(self, incident_id: str):
+        if self.get_incident(incident_id) is None:
+            return None
+        return self._store.get_audit_events(incident_id)
+
     def reset(self):
         with self._lock:
             self._incidents.clear()
+            self._store.clear()
 
 
 incident_registry = IncidentRegistry()

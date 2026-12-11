@@ -22,6 +22,10 @@ class Settings:
         "NEXUS_AI_API_KEY",
         os.getenv("OPENAI_API_KEY"),
     )
+    database_path: str = os.getenv(
+        "NEXUS_DATABASE_PATH",
+        "data/nexus_ai.db",
+    )
 
 
 settings = Settings()

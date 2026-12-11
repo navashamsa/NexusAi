@@ -9,6 +9,7 @@ from backend.models.governance import (
 from backend.models.incident import Incident, IncidentStatus
 from backend.models.recovery import RecoveryAction
 from backend.services.incident_registry import incident_registry
+from backend.database.sqlite_store import database_store
 
 
 HIGH_RISK_ACTIONS = frozenset({
@@ -26,6 +27,9 @@ class GovernanceService:
         self.agent_id = "AGENT-006"
         self.agent_name = "Governance Agent"
         self._approvals: dict[str, ApprovalRecord] = {}
+        for payload in database_store.load_approvals():
+            approval = ApprovalRecord.model_validate(payload)
+            self._approvals[approval.approval_id] = approval
 
     @staticmethod
     def requires_approval(action: RecoveryAction) -> bool:
@@ -64,6 +68,7 @@ class GovernanceService:
                 action=action,
             )
             self._approvals[approval.approval_id] = approval
+            database_store.save_approval(approval)
 
         incident_registry.update_approval_request(approval)
         return self._result(
@@ -97,6 +102,7 @@ class GovernanceService:
         approval.reason = decision.reason
         approval.decided_at = datetime.now(timezone.utc)
         self._approvals[approval.approval_id] = approval
+        database_store.save_approval(approval)
 
         incident_status = (
             IncidentStatus.INVESTIGATING.value
