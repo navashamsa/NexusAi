@@ -14,8 +14,11 @@ __pycache__/
 
 # Frontend
 node_modules/
+frontend/node_modules/
 dist/
 build/
+frontend/dist/
+*.tsbuildinfo
 
 # Database
 *.db

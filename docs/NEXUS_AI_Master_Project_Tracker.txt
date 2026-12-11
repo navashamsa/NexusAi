@@ -31,8 +31,9 @@ benefits are targets, not measured results yet.
 Current: Python 3.12.10, FastAPI, Uvicorn, Pydantic, pytest, httpx,
 python-dotenv; in-memory simulator with SQLite-backed incident registry and
 deterministic local knowledge retrieval.
-Planned: LangGraph orchestration, OpenAI/Ollama reasoning providers,
-vector-backed ChromaDB/RAG expansion, React/Vite command center.
+Planned: LangGraph orchestration, OpenAI/Ollama reasoning providers and
+vector-backed ChromaDB/RAG expansion.
+Implemented: React/Vite command center consuming the governed backend APIs.
 Flow: Enterprise services -> failure engine -> Monitoring Agent -> incident
 registry -> Investigation Agent -> governance/approval -> Recovery Agent ->
 Validation Agent -> resolved or escalated incident. Audit trail spans workflow.
@@ -50,7 +51,7 @@ Install dependencies: python -m pip install -r requirements.txt
 Start backend: python -m uvicorn backend.main:app --reload
 Swagger: http://127.0.0.1:8000/docs
 Run regression: python -m pytest -v
-Frontend planned at localhost:5173; not implemented. Backend URLs return JSON.
+Frontend runs at localhost:5173 through Vite; backend URLs return JSON.
 
 5. PROJECT STRUCTURE
 backend/main.py — FastAPI endpoints
@@ -174,7 +175,7 @@ Step 10: 30/30 passed, 1 warning, 3.10 seconds, 11 December 2026.
 [Done] 15 Governance and human approval
 [Done] 16 Database persistence and audit trail
 [Done] 17 RAG knowledge base
-[Todo] 18 React frontend and command center
+[Done] 18 React frontend and command center
 [Todo] 19 End-to-end integration testing
 [Todo] 20 Competition deployment and demonstration
 Step 11 proposed: investigate incident evidence, generate probable root cause,
@@ -355,4 +356,21 @@ seconds. The warning remains the known Starlette/httpx TestClient
 deprecation.
 Next action: Step 18 React frontend and command center; preserve the
 agents-first sequence.
+2026-12-11 | Revision 1.8 | Step 18 React frontend and command center completed.
+Implemented files: frontend/package.json, frontend/package-lock.json,
+frontend/index.html, frontend/tsconfig.json, frontend/tsconfig.app.json,
+frontend/tsconfig.node.json, frontend/vite.config.ts, frontend/src/main.tsx,
+frontend/src/App.tsx, frontend/src/api.ts, frontend/src/styles.css and
+frontend/src/vite-env.d.ts.
+Step 18 behavior: the command center displays service health, incident status,
+severity and lifecycle state, supports backend refresh and monitoring scans,
+opens retrieved runbook evidence for an incident, and starts deterministic
+demo investigation through the existing API. It labels demo mode clearly and
+does not introduce new agent behavior or recovery privileges.
+Frontend architecture: Vite proxy routes /api requests to the local FastAPI
+server at 127.0.0.1:8000; VITE_API_BASE_URL can override the API base URL.
+No UiPath or Docker dependency introduced. Validation: `npm run build`
+completed successfully with Vite 8.4.2. Backend regression validation remains
+required before the milestone commit.
+Next action: Step 19 end-to-end integration testing; preserve the roadmap.
 ====================================================================
