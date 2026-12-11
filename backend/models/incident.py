@@ -47,6 +47,17 @@ class Incident(BaseModel):
     recommended_action: str | None = None
     recovery_action: str | None = None
 
+    investigation_mode: str | None = None
+    investigation_confidence: float | None = Field(
+        default=None,
+        ge=0.0,
+        le=1.0,
+    )
+    investigation_uncertainty: str | None = None
+    investigation_rationale: str | None = None
+    investigator_provider: str | None = None
+    investigated_at: datetime | None = None
+
     evidence: dict = Field(default_factory=dict)
 
     created_at: datetime = Field(

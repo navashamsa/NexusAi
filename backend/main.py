@@ -11,6 +11,11 @@ from backend.simulator.enterprise import enterprise_simulator
 
 
 from backend.models.failure import FailureRequest
+from backend.models.investigation import InvestigationRequest
+from backend.agents.investigation_agent import (
+    InvestigationConfigurationError,
+    investigation_agent,
+)
 
 from backend.simulator.failure_engine import (
     get_supported_failures,
@@ -65,7 +70,7 @@ def get_agents():
                 "id": "AGENT-002",
                 "name": "Investigation Agent",
                 "responsibility": "Identify root causes",
-                "status": "planned"
+                "status": "available"
             },
             {
                 "id": "AGENT-003",
@@ -222,4 +227,34 @@ def get_incident(incident_id: str):
         )
 
     return incident
+
+
+@app.post(
+    "/incidents/{incident_id}/investigate",
+    tags=["Investigation Agent"],
+)
+def investigate_incident(
+    incident_id: str,
+    request: InvestigationRequest | None = None,
+):
+    incident = incident_registry.get_incident(incident_id)
+
+    if incident is None:
+        raise HTTPException(
+            status_code=404,
+            detail=f"Incident {incident_id} not found",
+        )
+
+    try:
+        result = investigation_agent.investigate(
+            incident,
+            request.mode if request else None,
+        )
+    except InvestigationConfigurationError as exc:
+        raise HTTPException(
+            status_code=503,
+            detail=str(exc),
+        ) from exc
+
+    return result
 

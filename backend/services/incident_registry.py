@@ -5,6 +5,7 @@ from backend.models.incident import (
     Incident,
     IncidentStatus,
 )
+from backend.models.investigation import InvestigationResult
 
 
 class IncidentRegistry:
@@ -57,6 +58,26 @@ class IncidentRegistry:
                     return incident.model_copy(deep=True)
 
             return None
+
+    def update_investigation(self, result: InvestigationResult):
+        with self._lock:
+            incident = self._incidents.get(result.incident_id)
+
+            if incident is None:
+                return None
+
+            incident.status = IncidentStatus.INVESTIGATING
+            incident.root_cause = result.probable_root_cause
+            incident.recommended_action = result.recommended_action
+            incident.investigation_mode = result.mode.value
+            incident.investigation_confidence = result.confidence
+            incident.investigation_uncertainty = result.uncertainty
+            incident.investigation_rationale = result.rationale
+            incident.investigator_provider = result.provider
+            incident.investigated_at = result.investigated_at
+            incident.updated_at = result.investigated_at
+
+            return incident.model_copy(deep=True)
 
     def get_summary(self):
         incidents = self.get_all_incidents()

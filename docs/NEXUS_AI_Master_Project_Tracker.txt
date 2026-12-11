@@ -148,7 +148,7 @@ Step 10: 30/30 passed, 1 warning, 3.10 seconds, 11 December 2026.
 [Done] 8 Enterprise simulator
 [Done] 9 Failure injection engine
 [Done] 10 Monitoring Agent
-[Next] 11 Investigation Agent
+[Done] 11 Investigation Agent
 [Todo] 12 Recovery Agent
 [Todo] 13 Validation Agent
 [Todo] 14 Multi-agent orchestration
@@ -196,5 +196,28 @@ and replace the local copy, or provide the latest copy when resuming work.
 2026-12-11 | Revision 1.0 | Initial consolidated baseline through Step 10.
 Evidence: conversation implementation instructions and user-reported terminal
 output. Local source files and remote repository were not independently audited.
-Next: Step 11 Investigation Agent; preserve original agents-first sequence.
+Next: Step 12 Recovery Agent; preserve original agents-first sequence.
+2026-12-11 | Revision 1.1 | Step 11 Investigation Agent completed.
+Implemented files: backend/agents/investigation_agent.py,
+backend/models/investigation.py, tests/test_investigation_agent.py.
+Modified files: backend/main.py, backend/models/incident.py,
+backend/services/incident_registry.py, backend/config/settings.py,
+tests/test_main.py, .env.example.
+Step 11 behavior: deterministic demo investigations map monitored error codes to
+probable causes and recommendations; unknown failures recommend human escalation.
+AI mode now uses the same structured result contract with configurable OpenAI-
+compatible or Ollama HTTP providers, environment-based configuration, response
+validation and no credential exposure. Investigation updates incidents to
+investigating and never executes recovery actions.
+New endpoint: POST /incidents/{incident_id}/investigate with optional
+{"mode":"demo"|"ai"}; unknown incidents return 404 and unavailable AI
+configuration/provider errors return 503.
+Dependencies introduced: none; existing httpx is reused.
+Validation: Pylance reports no errors in changed files. User-provided terminal
+execution of `python -m pytest -v` reports 40 passed, 1 warning in 3.63 seconds.
+The warning remains the known Starlette/httpx TestClient deprecation. The
+isolated Codex terminal still resolves stale .venv metadata and could not
+independently reproduce the run; this environment discrepancy is recorded for
+follow-up, but the user-provided execution confirms the milestone test result.
+Next action: Step 12 Recovery Agent; preserve the agents-first sequence.
 ====================================================================
