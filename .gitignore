@@ -35,5 +35,5 @@ Thumbs.db
 .DS_Store
 
 # AI models and vector database
-models/
+/models/
 chroma_db/
