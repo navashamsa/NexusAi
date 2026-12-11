@@ -10,6 +10,14 @@ from fastapi import HTTPException
 from backend.simulator.enterprise import enterprise_simulator
 
 
+from backend.models.failure import FailureRequest
+
+from backend.simulator.failure_engine import (
+    get_supported_failures,
+)
+
+
+
 app = FastAPI(
     title=settings.app_name,
     description=settings.app_description,
@@ -103,3 +111,67 @@ def get_service(service_id: str):
         )
 
     return service
+
+
+
+
+@app.get("/failures/types", tags=["Failure Engine"])
+def get_failure_types():
+    return {
+        "failures": get_supported_failures()
+    }
+
+
+@app.post(
+    "/services/{service_id}/inject-failure",
+    tags=["Failure Engine"]
+)
+def inject_failure(
+    service_id: str,
+    request: FailureRequest
+):
+    result = enterprise_simulator.inject_failure(
+        service_id,
+        request.failure_type
+    )
+
+    if result is None:
+        raise HTTPException(
+            status_code=404,
+            detail=f"Service {service_id} not found"
+        )
+
+    return result
+
+
+@app.post(
+    "/services/{service_id}/restart",
+    tags=["Recovery"]
+)
+def restart_service(service_id: str):
+    result = enterprise_simulator.restart_service(
+        service_id
+    )
+
+    if result is None:
+        raise HTTPException(
+            status_code=404,
+            detail=f"Service {service_id} not found"
+        )
+
+    return result
+
+
+@app.get("/events", tags=["Operational Events"])
+def get_events():
+    events = enterprise_simulator.get_events()
+
+    return {
+        "total_events": len(events),
+        "events": events
+    }
+
+
+@app.post("/simulator/reset", tags=["Enterprise Simulator"])
+def reset_simulator():
+    return enterprise_simulator.reset()
