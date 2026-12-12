@@ -44,6 +44,8 @@ npm run dev -- --host 127.0.0.1
 - [ ] Diagnostic-only latency handling does not claim recovery.
 - [ ] Audit records are visible through `GET /incidents/{id}/audit`.
 - [ ] `GET /health` returns liveness and `GET /ready` returns readiness.
+- [ ] Scrape `GET /metrics` from the approved monitoring system and configure
+  alerts for elevated failures and latency.
 - [ ] No API key, token, or private endpoint is shown on screen.
 - [ ] Operator actions use `X-API-Key` with the operator credential.
 - [ ] Approval decisions use `X-API-Key` with the separate approver credential.

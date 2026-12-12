@@ -5,7 +5,7 @@ from time import perf_counter
 from uuid import uuid4
 
 from fastapi import Depends, FastAPI, Request
-from fastapi.responses import JSONResponse
+from fastapi.responses import JSONResponse, PlainTextResponse
 
 from backend.config.settings import settings
 
@@ -56,6 +56,7 @@ from backend.database.sqlite_store import database_store
 from backend.security.auth import Principal, approver_required, operator_required
 from backend.connectors.factory import get_monitoring_connector
 from backend.connectors.enterprise import ConnectorError
+from backend.observability.metrics import request_metrics
 
 
 logging.basicConfig(level=getattr(logging, settings.log_level, logging.INFO))
@@ -76,6 +77,8 @@ async def request_observability(request: Request, call_next):
     try:
         response = await call_next(request)
     except Exception:
+        route = getattr(request.scope.get("route"), "path", request.url.path)
+        request_metrics.record(request.method, route, 500, (perf_counter() - started) * 1000)
         logger.exception(
             "request_failed method=%s path=%s request_id=%s",
             request.method,
@@ -84,6 +87,8 @@ async def request_observability(request: Request, call_next):
         )
         raise
     duration_ms = round((perf_counter() - started) * 1000, 2)
+    route = getattr(request.scope.get("route"), "path", request.url.path)
+    request_metrics.record(request.method, route, response.status_code, duration_ms)
     response.headers["X-Request-ID"] = request_id
     logger.info(
         "request_completed method=%s path=%s status=%s duration_ms=%s request_id=%s",
@@ -94,6 +99,11 @@ async def request_observability(request: Request, call_next):
         request_id,
     )
     return response
+
+
+@app.get("/metrics", tags=["System"], response_class=PlainTextResponse)
+def metrics():
+    return request_metrics.render_prometheus()
 
 
 @app.get("/", tags=["System"])

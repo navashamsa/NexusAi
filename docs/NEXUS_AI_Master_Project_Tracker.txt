@@ -495,4 +495,16 @@ No new dependency introduced. Pylance/static diagnostics and diff checks are
 required; runtime tests remain pending until the Python environment is repaired.
 Next action: repair the local Python environment and execute the complete
 regression suite before adding the next production capability.
+2026-12-12 | Revision 2.6 | Dependency-free request metrics completed.
+Implemented files: backend/observability/metrics.py,
+backend/observability/__init__.py, tests/test_observability.py.
+Modified files: backend/main.py, README.md, docs/DEPLOYMENT_CHECKLIST.md.
+Step 26 behavior: the API now exposes GET /metrics with Prometheus-compatible
+request counters and duration sums labeled by method, route template and
+status code. The collector is thread-safe, uses no new dependency, and avoids
+request IDs or credentials in metric labels. The demo flow is unchanged.
+Pylance/static diagnostics and git diff checks are required; runtime tests
+remain pending until the Python environment is repaired.
+Next action: repair the local Python environment and execute the complete
+regression suite before adding tracing, alerting or deployment automation.
 ====================================================================
