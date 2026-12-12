@@ -13,6 +13,8 @@
   operator and approver keys through a secure secret store.
 - [ ] Keep `NEXUS_CONNECTOR_MODE=demo` for the competition runbook, or validate
   every HTTP health endpoint and its manifest before enabling live monitoring.
+- [ ] Store connector credentials in the deployment secret store and reference
+  only their variable names from `NEXUS_CONNECTOR_MANIFEST`.
 - [ ] Keep `NEXUS_KNOWLEDGE_MODE=lexical` for the competition demo; validate
   TF-IDF retrieval quality against approved runbooks before production use.
 - [ ] Confirm ports 8000 and 5173 are available.

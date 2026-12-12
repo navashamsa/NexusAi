@@ -48,6 +48,40 @@ def test_http_connector_maps_health_payload(monkeypatch):
     assert service.response_time_ms == 42
 
 
+def test_http_connector_uses_external_secret_provider(monkeypatch):
+    captured = {}
+
+    class Response:
+        def __enter__(self):
+            return self
+
+        def __exit__(self, *args):
+            return False
+
+        def read(self):
+            return b'{"status":"healthy"}'
+
+    def fake_urlopen(request, timeout):
+        captured["authorization"] = request.get_header("Authorization")
+        return Response()
+
+    monkeypatch.setattr("backend.connectors.enterprise.urlopen", fake_urlopen)
+    connector = HttpHealthConnector(
+        {
+            "SVC-EXT": {
+                "url": "https://example.test/health",
+                "name": "External API",
+                "api_key_env": "EXTERNAL_API_KEY",
+            }
+        },
+        secret_provider=lambda name: "secret-value",
+    )
+
+    connector.get_services()
+
+    assert captured["authorization"] == "Bearer secret-value"
+
+
 def test_http_connector_rejects_invalid_health_payload(monkeypatch):
     class Response:
         def __enter__(self):

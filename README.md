@@ -51,6 +51,11 @@ manifest entry supplies `url` and `name`, with optional `description` and
 response-time and error fields. Connector failures are reported as unavailable
 and do not trigger recovery actions.
 
+HTTP connector credentials are referenced by manifest variable names such as
+`api_key_env` and are resolved through the secret-provider boundary. The demo
+does not require connector credentials; production deployments should replace
+the environment provider with their approved vault adapter.
+
 Knowledge retrieval is also configurable. `NEXUS_KNOWLEDGE_MODE=lexical` is
 the deterministic competition default. `NEXUS_KNOWLEDGE_MODE=tfidf` enables a
 dependency-free vector retrieval baseline using the same runbook documents

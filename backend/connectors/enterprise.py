@@ -11,6 +11,7 @@ from urllib.request import Request, urlopen
 
 from backend.models.event import OperationalEvent
 from backend.models.service import EnterpriseService, ServiceStatus, ServiceType
+from backend.security.secrets import SecretProvider, environment_secrets
 from backend.simulator.enterprise import enterprise_simulator
 
 
@@ -40,9 +41,15 @@ class SimulatorConnector:
 class HttpHealthConnector:
     """Read service health snapshots from configured HTTP health endpoints."""
 
-    def __init__(self, manifest: dict, timeout_seconds: float = 5.0):
+    def __init__(
+        self,
+        manifest: dict,
+        timeout_seconds: float = 5.0,
+        secret_provider: SecretProvider = environment_secrets,
+    ):
         self._manifest = manifest
         self._timeout_seconds = timeout_seconds
+        self._secret_provider = secret_provider
 
     def get_services(self) -> list[EnterpriseService]:
         services = []
@@ -73,7 +80,21 @@ class HttpHealthConnector:
         return []
 
     def _fetch(self, url: str) -> dict:
-        request = Request(url, headers={"Accept": "application/json"})
+        headers = {"Accept": "application/json"}
+        config = next(
+            item
+            for item in self._manifest.values()
+            if item.get("url") == url
+        )
+        secret_name = config.get("api_key_env")
+        if secret_name:
+            api_key = self._secret_provider.get(secret_name)
+            if not api_key:
+                raise ConnectorError(
+                    f"Secret {secret_name} is not configured for the health endpoint."
+                )
+            headers["Authorization"] = f"Bearer {api_key}"
+        request = Request(url, headers=headers)
         try:
             with urlopen(request, timeout=self._timeout_seconds) as response:
                 return json.loads(response.read().decode("utf-8"))

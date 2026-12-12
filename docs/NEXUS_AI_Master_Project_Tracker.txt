@@ -481,4 +481,18 @@ removed Python installation. Full regression remains required after repairing
 the local interpreter.
 Next action: repair the local Python environment and run the complete
 regression suite, then assess managed embeddings/vector storage separately.
+2026-12-12 | Revision 2.5 | Generic secret-provider boundary completed.
+Implemented files: backend/security/secrets.py.
+Modified files: backend/connectors/enterprise.py,
+tests/test_connectors.py, README.md, docs/DEPLOYMENT_CHECKLIST.md.
+Step 25 behavior: connector manifests may reference an API-key environment
+variable through api_key_env. The connector resolves the value through a
+provider-neutral SecretProvider boundary and sends it as a Bearer token without
+logging or persisting the credential. The default EnvironmentSecretProvider
+supports local deployment, while a vault adapter can be substituted without
+changing connector or agent APIs. Demo mode remains credential-free.
+No new dependency introduced. Pylance/static diagnostics and diff checks are
+required; runtime tests remain pending until the Python environment is repaired.
+Next action: repair the local Python environment and execute the complete
+regression suite before adding the next production capability.
 ====================================================================
