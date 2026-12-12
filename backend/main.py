@@ -1,7 +1,11 @@
 
 from datetime import datetime, timezone
+import logging
+from time import perf_counter
+from uuid import uuid4
 
-from fastapi import FastAPI
+from fastapi import FastAPI, Request
+from fastapi.responses import JSONResponse
 
 from backend.config.settings import settings
 
@@ -48,6 +52,11 @@ from backend.governance.governance_service import (
 
 from backend.services.incident_registry import incident_registry
 from backend.knowledge_base.retriever import knowledge_base
+from backend.database.sqlite_store import database_store
+
+
+logging.basicConfig(level=getattr(logging, settings.log_level, logging.INFO))
+logger = logging.getLogger("nexus_ai.api")
 
 
 app = FastAPI(
@@ -55,6 +64,33 @@ app = FastAPI(
     description=settings.app_description,
     version=settings.app_version
 )
+
+
+@app.middleware("http")
+async def request_observability(request: Request, call_next):
+    request_id = request.headers.get("X-Request-ID") or uuid4().hex
+    started = perf_counter()
+    try:
+        response = await call_next(request)
+    except Exception:
+        logger.exception(
+            "request_failed method=%s path=%s request_id=%s",
+            request.method,
+            request.url.path,
+            request_id,
+        )
+        raise
+    duration_ms = round((perf_counter() - started) * 1000, 2)
+    response.headers["X-Request-ID"] = request_id
+    logger.info(
+        "request_completed method=%s path=%s status=%s duration_ms=%s request_id=%s",
+        request.method,
+        request.url.path,
+        response.status_code,
+        duration_ms,
+        request_id,
+    )
+    return response
 
 
 @app.get("/", tags=["System"])
@@ -77,6 +113,33 @@ def health_check():
         "environment": settings.environment,
         "timestamp": datetime.now(timezone.utc).isoformat()
     }
+
+
+@app.get("/ready", tags=["System"])
+def readiness_check():
+    configuration_errors = settings.validation_errors()
+    database_ready = False
+    try:
+        database_ready = database_store.check_health()
+    except Exception:
+        logger.exception("readiness_database_check_failed")
+
+    ready = not configuration_errors and database_ready
+    payload = {
+        "status": "ready" if ready else "not_ready",
+        "application": settings.app_name,
+        "version": settings.app_version,
+        "environment": settings.environment,
+        "checks": {
+            "configuration": "passed" if not configuration_errors else "failed",
+            "database": "passed" if database_ready else "failed",
+        },
+    }
+    if configuration_errors:
+        payload["configuration_errors"] = configuration_errors
+    if not ready:
+        return JSONResponse(status_code=503, content=payload)
+    return payload
 
 
 @app.get("/agents", tags=["Agents"])

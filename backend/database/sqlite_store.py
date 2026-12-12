@@ -163,5 +163,10 @@ class SQLiteStore:
             connection.execute("DELETE FROM audit_events")
             connection.execute("DELETE FROM approvals")
 
+    def check_health(self) -> bool:
+        with self._lock, self._connect() as connection:
+            connection.execute("SELECT 1").fetchone()
+        return True
+
 
 database_store = SQLiteStore()

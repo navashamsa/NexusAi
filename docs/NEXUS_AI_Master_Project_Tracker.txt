@@ -178,6 +178,7 @@ Step 10: 30/30 passed, 1 warning, 3.10 seconds, 11 December 2026.
 [Done] 18 React frontend and command center
 [Done] 19 End-to-end integration testing
 [Done] 20 Competition deployment and demonstration
+[Done] 21 Deployment hardening (post-MVP)
 Step 11 proposed: investigate incident evidence, generate probable root cause,
 confidence/uncertainty and recovery recommendation. Common interface for demo
 and AI reasoning. Proposed mappings (not implemented): HTTP_503 restart;
@@ -407,4 +408,19 @@ competition demonstration; production connectors and live integrations remain
 outside the current MVP scope.
 Next action: competition submission/demo rehearsal and future production
 integration planning.
+2026-12-12 | Revision 2.1 | Deployment hardening started and completed.
+Implemented files: tests/test_runtime_hardening.py.
+Modified files: backend/config/settings.py, backend/database/sqlite_store.py,
+backend/main.py, .env.example, README.md, docs/DEPLOYMENT_CHECKLIST.md.
+Step 21 behavior: runtime configuration is validated for environment,
+execution mode, AI provider, required AI credentials, database path and log
+level. The new GET /ready endpoint checks configuration and SQLite readiness,
+returning HTTP 503 when the service is not ready. HTTP requests now receive
+an X-Request-ID correlation header and structured completion/failure log
+records without logging credentials or request bodies.
+No new dependency introduced; standard-library logging and SQLite checks are
+used. Validation: focused hardening tests report 3 passed, 1 warning, and
+Pylance reports no errors. Existing endpoints remain backward compatible.
+Next action: select the next production workstream—security/access control,
+live enterprise connectors, or vector-backed RAG.
 ====================================================================

@@ -10,7 +10,7 @@ class Settings:
     app_description: str = (
         "Autonomous Enterprise Operations Platform"
     )
-    environment: str = "development"
+    environment: str = os.getenv("NEXUS_ENVIRONMENT", "development").lower()
     execution_mode: str = os.getenv("NEXUS_EXECUTION_MODE", "demo").lower()
     ai_provider: str = os.getenv("NEXUS_AI_PROVIDER", "openai").lower()
     ai_api_url: str = os.getenv(
@@ -26,6 +26,23 @@ class Settings:
         "NEXUS_DATABASE_PATH",
         "data/nexus_ai.db",
     )
+    log_level: str = os.getenv("NEXUS_LOG_LEVEL", "INFO").upper()
+
+    def validation_errors(self) -> list[str]:
+        errors = []
+        if self.environment not in {"development", "staging", "production"}:
+            errors.append("NEXUS_ENVIRONMENT must be development, staging or production.")
+        if self.execution_mode not in {"demo", "ai"}:
+            errors.append("NEXUS_EXECUTION_MODE must be demo or ai.")
+        if self.ai_provider not in {"openai", "ollama"}:
+            errors.append("NEXUS_AI_PROVIDER must be openai or ollama.")
+        if self.execution_mode == "ai" and self.ai_provider == "openai" and not self.ai_api_key:
+            errors.append("NEXUS_AI_API_KEY is required for OpenAI AI mode.")
+        if not self.database_path:
+            errors.append("NEXUS_DATABASE_PATH must not be empty.")
+        if self.log_level not in {"DEBUG", "INFO", "WARNING", "ERROR", "CRITICAL"}:
+            errors.append("NEXUS_LOG_LEVEL must be a standard logging level.")
+        return errors
 
 
 settings = Settings()

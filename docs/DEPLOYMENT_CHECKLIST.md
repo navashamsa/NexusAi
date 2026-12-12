@@ -8,6 +8,7 @@
 - [ ] `frontend\node_modules` is installed and `npm run build` passes.
 - [ ] `.env` is not committed; use `.env.example` as the configuration template.
 - [ ] Keep `NEXUS_EXECUTION_MODE=demo` for the no-credential demonstration.
+- [ ] Set `NEXUS_ENVIRONMENT` and `NEXUS_LOG_LEVEL` explicitly for the target environment.
 - [ ] Confirm ports 8000 and 5173 are available.
 - [ ] Run `scripts\verify_deployment.ps1` once before presenting.
 
@@ -34,6 +35,7 @@ npm run dev -- --host 127.0.0.1
 - [ ] Unknown failures escalate without automated recovery.
 - [ ] Diagnostic-only latency handling does not claim recovery.
 - [ ] Audit records are visible through `GET /incidents/{id}/audit`.
+- [ ] `GET /health` returns liveness and `GET /ready` returns readiness.
 - [ ] No API key, token, or private endpoint is shown on screen.
 
 ## Recovery plan

@@ -26,6 +26,10 @@ npm run dev
 Open the command center at <http://localhost:5173> or the API documentation
 at <http://127.0.0.1:8000/docs>.
 
+The liveness endpoint is `GET /health`; the readiness endpoint is
+`GET /ready`. Readiness validates runtime configuration and the SQLite
+connection and returns HTTP 503 when either check fails.
+
 The default execution mode is deterministic demo mode and does not require an
 AI API key. Configuration is documented in [.env.example](.env.example).
 
