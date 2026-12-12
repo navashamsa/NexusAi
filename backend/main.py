@@ -54,6 +54,8 @@ from backend.services.incident_registry import incident_registry
 from backend.knowledge_base.retriever import knowledge_base
 from backend.database.sqlite_store import database_store
 from backend.security.auth import Principal, approver_required, operator_required
+from backend.connectors.factory import get_monitoring_connector
+from backend.connectors.enterprise import ConnectorError
 
 
 logging.basicConfig(level=getattr(logging, settings.log_level, logging.INFO))
@@ -141,6 +143,20 @@ def readiness_check():
     if not ready:
         return JSONResponse(status_code=503, content=payload)
     return payload
+
+
+@app.get("/connectors/status", tags=["System"])
+def connector_status():
+    try:
+        connector = get_monitoring_connector()
+        services = connector.get_services()
+        return {
+            "mode": settings.connector_mode,
+            "status": "available",
+            "services_available": len(services),
+        }
+    except ConnectorError as exc:
+        raise HTTPException(status_code=503, detail=str(exc)) from exc
 
 
 @app.get("/agents", tags=["Agents"])

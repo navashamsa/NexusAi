@@ -40,6 +40,17 @@ header. Operator credentials can run lifecycle operations; approver
 credentials can decide high-risk recovery approvals. Keep authentication
 disabled only for the local demo.
 
+## Enterprise connectors
+
+Monitoring uses a provider-neutral, read-only connector boundary.
+`NEXUS_CONNECTOR_MODE=demo` keeps the deterministic simulator used by the
+competition runbook. Set `NEXUS_CONNECTOR_MODE=http` and provide
+`NEXUS_CONNECTOR_MANIFEST` as JSON to poll external health endpoints. Each
+manifest entry supplies `url` and `name`, with optional `description` and
+`service_type`; the endpoint response must include `status` and may include
+response-time and error fields. Connector failures are reported as unavailable
+and do not trigger recovery actions.
+
 ## Verification
 
 Run the complete backend regression suite:

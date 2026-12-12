@@ -441,4 +441,26 @@ FastAPI dependencies are used. Validation: focused security and hardening
 tests report 6 passed, 1 warning; full regression validation is required
 before commit. No credentials are stored in source files.
 Next action: choose live enterprise connectors or vector-backed RAG.
+2026-12-12 | Revision 2.3 | Live enterprise connector boundary completed.
+Implemented files: backend/connectors/enterprise.py,
+backend/connectors/factory.py, backend/connectors/__init__.py,
+tests/test_connectors.py.
+Modified files: backend/agents/monitoring_agent.py,
+backend/config/settings.py, backend/main.py, .env.example, README.md,
+docs/DEPLOYMENT_CHECKLIST.md, docs/COMPETITION_DEMO_RUNBOOK.md.
+Step 23 behavior: monitoring now consumes a provider-neutral read-only
+connector interface. Demo mode remains backed by the deterministic simulator.
+HTTP mode can poll configured external health endpoints from a JSON manifest,
+maps validated health snapshots into the existing service model, exposes
+GET /connectors/status, and never performs recovery or mutation against an
+external service. Connector configuration is validated at readiness time.
+No new dependency introduced; urllib and JSON are from the Python standard
+library. Pylance reports no errors in changed files and git diff --check passes.
+Focused connector tests were added but could not be executed in this shell
+because the local .venv launcher points to a removed Python installation.
+The existing focused security tests previously passed 6 tests before this
+change. Full regression remains required after repairing the local interpreter.
+No credentials are stored in source files.
+Next action: vector-backed RAG expansion or repair the local Python environment
+and run the complete regression suite before deployment.
 ====================================================================

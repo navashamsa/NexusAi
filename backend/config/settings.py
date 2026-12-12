@@ -34,6 +34,11 @@ class Settings:
     }
     operator_api_key: str | None = os.getenv("NEXUS_OPERATOR_API_KEY")
     approver_api_key: str | None = os.getenv("NEXUS_APPROVER_API_KEY")
+    connector_mode: str = os.getenv("NEXUS_CONNECTOR_MODE", "demo").lower()
+    connector_manifest: str = os.getenv("NEXUS_CONNECTOR_MANIFEST", "")
+    connector_timeout_seconds: float = float(
+        os.getenv("NEXUS_CONNECTOR_TIMEOUT_SECONDS", "5")
+    )
 
     def validation_errors(self) -> list[str]:
         errors = []
@@ -56,6 +61,12 @@ class Settings:
                 errors.append("NEXUS_APPROVER_API_KEY is required when authentication is enabled.")
             if self.operator_api_key and self.operator_api_key == self.approver_api_key:
                 errors.append("Operator and approver API keys must be different.")
+        if self.connector_mode not in {"demo", "http"}:
+            errors.append("NEXUS_CONNECTOR_MODE must be demo or http.")
+        if self.connector_timeout_seconds <= 0:
+            errors.append("NEXUS_CONNECTOR_TIMEOUT_SECONDS must be greater than zero.")
+        if self.connector_mode == "http" and not self.connector_manifest:
+            errors.append("NEXUS_CONNECTOR_MANIFEST is required for HTTP connectors.")
         return errors
 
 

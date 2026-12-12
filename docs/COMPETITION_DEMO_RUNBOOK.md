@@ -4,6 +4,10 @@ This runbook demonstrates one complete governed incident lifecycle in
 approximately five minutes. It uses deterministic demo mode, so no paid AI
 credentials or network access are required.
 
+The demo uses `NEXUS_CONNECTOR_MODE=demo`, which keeps monitoring connected to
+the deterministic local simulator. Live HTTP connectors are a separate
+production configuration and are not required for the competition flow.
+
 ## 1. Start the platform
 
 From the repository root, open two PowerShell terminals.

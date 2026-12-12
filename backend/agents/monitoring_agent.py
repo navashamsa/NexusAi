@@ -20,13 +20,16 @@ from backend.services.incident_registry import (
 from backend.simulator.enterprise import (
     enterprise_simulator,
 )
+from backend.connectors.enterprise import EnterpriseConnector
+from backend.connectors.factory import get_monitoring_connector
 
 
 class MonitoringAgent:
 
-    def __init__(self):
+    def __init__(self, connector: EnterpriseConnector | None = None):
         self.agent_id = "AGENT-001"
         self.agent_name = "Monitoring Agent"
+        self.connector = connector or get_monitoring_connector()
 
     def classify_severity(self, service, event=None):
         if event is not None:
@@ -72,8 +75,8 @@ class MonitoringAgent:
         return None
 
     def scan(self):
-        services = enterprise_simulator.get_all_services()
-        events = enterprise_simulator.get_events()
+        services = self.connector.get_services()
+        events = self.connector.get_events()
 
         created_incidents = []
         duplicate_incidents = []

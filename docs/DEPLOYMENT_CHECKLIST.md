@@ -11,6 +11,8 @@
 - [ ] Set `NEXUS_ENVIRONMENT` and `NEXUS_LOG_LEVEL` explicitly for the target environment.
 - [ ] For protected deployments, enable authentication and configure distinct
   operator and approver keys through a secure secret store.
+- [ ] Keep `NEXUS_CONNECTOR_MODE=demo` for the competition runbook, or validate
+  every HTTP health endpoint and its manifest before enabling live monitoring.
 - [ ] Confirm ports 8000 and 5173 are available.
 - [ ] Run `scripts\verify_deployment.ps1` once before presenting.
 
