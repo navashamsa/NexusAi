@@ -39,8 +39,11 @@ With the backend running, execute:
 .\scripts\verify_deployment.ps1
 ```
 
-A successful run ends with `DEPLOYMENT_SMOKE_TEST=PASS` and a resolved
-incident. This is the fastest repeatable demonstration path.
+A successful run prints each of the ten lifecycle steps, a safe response
+summary, then ends with `DEPLOYMENT_SMOKE_TEST=PASS` and a resolved incident.
+If a step fails, the final error identifies the step name; credentials and
+full response payloads are never printed. This is the fastest repeatable
+demonstration path.
 
 ## 3. Explain the lifecycle to judges
 

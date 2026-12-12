@@ -1,6 +1,6 @@
 NEXUS AI — MASTER PROJECT TRACKER
 Autonomous Enterprise Operations Platform
-Baseline: 12 December 2026 | Revision 2.10 | Steps 1-22 and Revision 2.9 complete
+Baseline: 12 December 2026 | Revision 2.11 | Steps 1-22 and Revision 2.9 complete
 Owner: Navas | Competition: Dubai Create AI Agents Championship
 Category: Best Business AI Agent | Individual entry | MVP development
 ====================================================================
@@ -553,4 +553,13 @@ Next action: choose the next provider-neutral production enhancement; the
 vendor-specific secret-store adapter remains intentionally skipped.
 Commit: 8830b8b (`Add configurable mutation rate limiting`); push status must
 be confirmed separately.
+2026-12-12 | Revision 2.11 | Deployment smoke-test step logging completed.
+Modified files: scripts/verify_deployment.ps1,
+docs/COMPETITION_DEMO_RUNBOOK.md.
+The deployment acceptance script now prints each of its ten lifecycle steps,
+safe response summaries, the incident identifier and audit count. Failures
+identify the step that failed without printing credentials or full response
+payloads. PowerShell syntax validation and git diff --check passed; live smoke
+execution requires the backend process to be running.
+Next action: run the verbose smoke test during the next manual demonstration.
 ====================================================================
