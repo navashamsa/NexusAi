@@ -39,6 +39,11 @@ npm run dev -- --host 127.0.0.1
 ## Safety checks
 
 - [ ] Demo mode is visibly labelled in the command center.
+- [ ] Command center auto-refresh is enabled for the guided incident demo.
+- [ ] `Simulate failure` is used only against the local simulator, never a
+  real enterprise service.
+- [ ] Guided incident view shows investigation evidence, approval controls,
+  recovery/validation state and the audit timeline.
 - [ ] High-risk restart/database reconnect actions pause for approval.
 - [ ] Unknown failures escalate without automated recovery.
 - [ ] Diagnostic-only latency handling does not claim recovery.

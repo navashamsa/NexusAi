@@ -28,8 +28,8 @@ cd frontend
 npm run dev
 ```
 
-Open <http://localhost:5173>. The dashboard should show four services and a
-visible `DEMO MODE` label.
+Open <http://localhost:5173>. The dashboard should show four services, a
+visible `DEMO MODE` label, and an enabled `Auto-refresh` control.
 
 ## 2. Run the automated acceptance flow
 
@@ -44,6 +44,15 @@ summary, then ends with `DEPLOYMENT_SMOKE_TEST=PASS` and a resolved incident.
 If a step fails, the final error identifies the step name; credentials and
 full response payloads are never printed. This is the fastest repeatable
 demonstration path.
+
+For the visual walkthrough, click `Simulate failure` beside a healthy service.
+Select the incident that appears, then click `Start guided investigation`.
+The journey advances through failure detection, investigation and runbook
+evidence until the visible `Approval required` gate appears. Use `Approve` to
+continue the safe demo or `Reject` to demonstrate escalation. After approval,
+click `Run recovery and validation`; the service returns healthy, the incident
+becomes resolved, and the audit timeline shows each transition. The frontend
+polls automatically every few seconds and can be paused with `Auto-refresh`.
 
 ## 3. Explain the lifecycle to judges
 

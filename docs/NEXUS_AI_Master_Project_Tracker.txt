@@ -1,6 +1,6 @@
 NEXUS AI — MASTER PROJECT TRACKER
 Autonomous Enterprise Operations Platform
-Baseline: 12 December 2026 | Revision 2.11 | Steps 1-22 and Revision 2.9 complete
+Baseline: 12 December 2026 | Revision 2.12 | Steps 1-22 and Revision 2.9 complete
 Owner: Navas | Competition: Dubai Create AI Agents Championship
 Category: Best Business AI Agent | Individual entry | MVP development
 ====================================================================
@@ -562,4 +562,18 @@ identify the step that failed without printing credentials or full response
 payloads. PowerShell syntax validation and git diff --check passed; live smoke
 execution requires the backend process to be running.
 Next action: run the verbose smoke test during the next manual demonstration.
+2026-12-12 | Revision 2.12 | Guided incident command-center demo completed.
+Modified files: frontend/src/App.tsx, frontend/src/api.ts,
+frontend/src/styles.css, README.md, docs/COMPETITION_DEMO_RUNBOOK.md,
+docs/DEPLOYMENT_CHECKLIST.md.
+The React command center now supports safe simulator failure injection,
+automatic polling, a guided lifecycle rail, investigation findings, grounded
+runbook evidence, visible human approval controls, recovery/validation state
+and an audit timeline. Rejecting approval remains an escalation path. No new
+backend endpoint or dependency was introduced, and real services are never
+deliberately disrupted by the demo control. Validation: `npm run build`
+completed successfully; backend regression baseline remains 97 passed with
+the known Starlette/httpx deprecation warning.
+Next action: run the visual demo and deployment smoke test on the feature
+branch, then commit after review.
 ====================================================================

@@ -94,6 +94,13 @@ The smoke test exercises reset, health, service inventory, failure injection,
 monitoring, investigation, knowledge retrieval, approval, recovery,
 validation, resolution, and audit retrieval.
 
+The command center also provides a guided visual demo. Select `Simulate
+failure` on a healthy service, open the created incident, and use the guided
+journey to run investigation, review runbook evidence, approve or reject the
+high-risk action, continue recovery and validation, and review the audit
+timeline. Auto-refresh is enabled by default so service and incident state
+updates without repeated manual refreshes.
+
 ## Competition demonstration
 
 Follow [COMPETITION_DEMO_RUNBOOK.md](docs/COMPETITION_DEMO_RUNBOOK.md) for the
