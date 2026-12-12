@@ -39,6 +39,7 @@ class Settings:
     connector_timeout_seconds: float = float(
         os.getenv("NEXUS_CONNECTOR_TIMEOUT_SECONDS", "5")
     )
+    knowledge_mode: str = os.getenv("NEXUS_KNOWLEDGE_MODE", "lexical").lower()
 
     def validation_errors(self) -> list[str]:
         errors = []
@@ -67,6 +68,8 @@ class Settings:
             errors.append("NEXUS_CONNECTOR_TIMEOUT_SECONDS must be greater than zero.")
         if self.connector_mode == "http" and not self.connector_manifest:
             errors.append("NEXUS_CONNECTOR_MANIFEST is required for HTTP connectors.")
+        if self.knowledge_mode not in {"lexical", "tfidf"}:
+            errors.append("NEXUS_KNOWLEDGE_MODE must be lexical or tfidf.")
         return errors
 
 

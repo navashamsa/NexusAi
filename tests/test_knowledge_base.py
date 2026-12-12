@@ -30,6 +30,16 @@ def test_search_is_empty_for_unrelated_query():
     assert KnowledgeBase().search("payroll holiday calendar") == []
 
 
+def test_tfidf_mode_prioritizes_semantically_related_runbook_terms():
+    results = KnowledgeBase(mode="tfidf").search("database cannot connect", top_k=1)
+
+    assert results[0].document_id == "KB-DB-CONNECTION"
+
+
+def test_tfidf_mode_preserves_empty_unrelated_results():
+    assert KnowledgeBase(mode="tfidf").search("payroll holiday calendar") == []
+
+
 def test_knowledge_search_endpoint():
     response = client.get("/knowledge/search", params={"q": "HIGH_LATENCY", "top_k": 1})
     assert response.status_code == 200

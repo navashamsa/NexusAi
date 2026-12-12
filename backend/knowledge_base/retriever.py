@@ -1,7 +1,10 @@
 import re
+from collections import Counter
+from math import log, sqrt
 
 from backend.models.incident import Incident
 from backend.models.knowledge import KnowledgeDocument, KnowledgeSearchResult
+from backend.config.settings import settings
 
 
 _STOP_WORDS = {"a", "an", "and", "for", "from", "in", "of", "the", "to"}
@@ -11,11 +14,18 @@ class KnowledgeBase:
     """Deterministic local retrieval boundary for operational runbooks.
 
     The interface intentionally stays independent of the storage engine so a
-    vector backend such as ChromaDB can be introduced without changing agents.
+    The default lexical mode is deterministic and demo-friendly. The optional
+    TF-IDF mode provides a dependency-free vector retrieval baseline while
+    preserving the same agent-facing result contract.
     """
 
-    def __init__(self, documents: list[KnowledgeDocument] | None = None):
+    def __init__(
+        self,
+        documents: list[KnowledgeDocument] | None = None,
+        mode: str = "lexical",
+    ):
         self.documents = documents or self._default_documents()
+        self.mode = mode
 
     @staticmethod
     def _default_documents() -> list[KnowledgeDocument]:
@@ -75,6 +85,13 @@ class KnowledgeBase:
     def search(self, query: str, top_k: int = 3) -> list[KnowledgeSearchResult]:
         if not query.strip() or top_k < 1:
             return []
+        if self.mode == "tfidf":
+            return self._vector_search(query, top_k)
+        return self._lexical_search(query, top_k)
+
+    def _lexical_search(
+        self, query: str, top_k: int
+    ) -> list[KnowledgeSearchResult]:
         query_tokens = self._tokens(query)
         ranked: list[tuple[float, KnowledgeDocument]] = []
         for document in self.documents:
@@ -91,6 +108,64 @@ class KnowledgeBase:
             if score > 0:
                 ranked.append((score, document))
         ranked.sort(key=lambda item: (-item[0], item[1].document_id))
+        return self._results(ranked[:top_k])
+
+    def _vector_search(
+        self, query: str, top_k: int
+    ) -> list[KnowledgeSearchResult]:
+        query_tokens = self._tokens(query)
+        document_tokens = [
+            self._tokens(
+                " ".join(
+                    [
+                        document.title,
+                        document.content,
+                        document.source,
+                        *document.metadata.values(),
+                    ]
+                )
+            )
+            for document in self.documents
+        ]
+        document_frequency = Counter(
+            token for tokens in document_tokens for token in set(tokens)
+        )
+        document_count = len(self.documents)
+
+        def weight(token: str, tokens: set[str]) -> float:
+            term_frequency = 1 + tokens.__contains__(token)
+            inverse_frequency = 1 + log(
+                (document_count + 1) / (document_frequency[token] + 1)
+            )
+            return term_frequency * inverse_frequency
+
+        query_vector = {token: weight(token, query_tokens) for token in query_tokens}
+        query_norm = sqrt(sum(value * value for value in query_vector.values()))
+        ranked: list[tuple[float, KnowledgeDocument]] = []
+        for document, tokens in zip(self.documents, document_tokens):
+            if not query_vector:
+                continue
+            dot_product = sum(
+                query_vector[token] * weight(token, tokens)
+                for token in query_vector
+                if token in tokens
+            )
+            document_norm = sqrt(sum(weight(token, tokens) ** 2 for token in tokens))
+            if dot_product == 0 or document_norm == 0 or query_norm == 0:
+                continue
+            score = dot_product / (query_norm * document_norm)
+            if document.metadata.get("error_code", "").lower() in query.lower():
+                score += 1.0
+            if document.metadata.get("failure_type", "").lower() in query.lower():
+                score += 0.5
+            ranked.append((score, document))
+        ranked.sort(key=lambda item: (-item[0], item[1].document_id))
+        return self._results(ranked[:top_k])
+
+    @staticmethod
+    def _results(
+        ranked: list[tuple[float, KnowledgeDocument]]
+    ) -> list[KnowledgeSearchResult]:
         return [
             KnowledgeSearchResult(
                 document_id=document.document_id,
@@ -100,7 +175,7 @@ class KnowledgeBase:
                 score=round(score, 4),
                 metadata=document.metadata,
             )
-            for score, document in ranked[:top_k]
+            for score, document in ranked
         ]
 
     def get_context_for_incident(
@@ -120,4 +195,4 @@ class KnowledgeBase:
         return self.search(query, top_k)
 
 
-knowledge_base = KnowledgeBase()
+knowledge_base = KnowledgeBase(mode=settings.knowledge_mode)

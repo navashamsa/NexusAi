@@ -7,6 +7,8 @@ credentials or network access are required.
 The demo uses `NEXUS_CONNECTOR_MODE=demo`, which keeps monitoring connected to
 the deterministic local simulator. Live HTTP connectors are a separate
 production configuration and are not required for the competition flow.
+The runbook also keeps `NEXUS_KNOWLEDGE_MODE=lexical` for deterministic
+retrieval; TF-IDF vector retrieval is an optional production experiment.
 
 ## 1. Start the platform
 

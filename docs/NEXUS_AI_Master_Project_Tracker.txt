@@ -463,4 +463,22 @@ change. Full regression remains required after repairing the local interpreter.
 No credentials are stored in source files.
 Next action: vector-backed RAG expansion or repair the local Python environment
 and run the complete regression suite before deployment.
+2026-12-12 | Revision 2.4 | Dependency-free vector RAG baseline completed.
+Modified files: backend/knowledge_base/retriever.py,
+backend/config/settings.py, .env.example, README.md,
+docs/COMPETITION_DEMO_RUNBOOK.md, docs/DEPLOYMENT_CHECKLIST.md,
+tests/test_knowledge_base.py.
+Step 24 behavior: the knowledge base now supports the existing deterministic
+lexical mode and an opt-in TF-IDF cosine-similarity vector mode. Both modes
+return the same grounded KnowledgeSearchResult contract, preserve exact
+error-code/failure-type prioritization, and keep the investigation agent
+unchanged. The competition runbook remains lexical and deterministic.
+No new dependency introduced; tokenization, TF-IDF weighting and cosine
+similarity use the Python standard library. Pylance reports no errors in
+changed files and git diff --check passes. Two focused TF-IDF tests were
+added but could not be executed because the local .venv launcher points to a
+removed Python installation. Full regression remains required after repairing
+the local interpreter.
+Next action: repair the local Python environment and run the complete
+regression suite, then assess managed embeddings/vector storage separately.
 ====================================================================

@@ -13,6 +13,8 @@
   operator and approver keys through a secure secret store.
 - [ ] Keep `NEXUS_CONNECTOR_MODE=demo` for the competition runbook, or validate
   every HTTP health endpoint and its manifest before enabling live monitoring.
+- [ ] Keep `NEXUS_KNOWLEDGE_MODE=lexical` for the competition demo; validate
+  TF-IDF retrieval quality against approved runbooks before production use.
 - [ ] Confirm ports 8000 and 5173 are available.
 - [ ] Run `scripts\verify_deployment.ps1` once before presenting.
 

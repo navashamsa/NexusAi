@@ -51,6 +51,12 @@ manifest entry supplies `url` and `name`, with optional `description` and
 response-time and error fields. Connector failures are reported as unavailable
 and do not trigger recovery actions.
 
+Knowledge retrieval is also configurable. `NEXUS_KNOWLEDGE_MODE=lexical` is
+the deterministic competition default. `NEXUS_KNOWLEDGE_MODE=tfidf` enables a
+dependency-free vector retrieval baseline using the same runbook documents
+and response contract; a managed embedding/vector store can replace this
+implementation later without changing the agents.
+
 ## Verification
 
 Run the complete backend regression suite:
