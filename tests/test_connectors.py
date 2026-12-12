@@ -51,6 +51,11 @@ def test_http_connector_maps_health_payload(monkeypatch):
 def test_http_connector_uses_external_secret_provider(monkeypatch):
     captured = {}
 
+    class SecretFixture:
+        def get(self, name):
+            assert name == "EXTERNAL_API_KEY"
+            return "secret-value"
+
     class Response:
         def __enter__(self):
             return self
@@ -74,7 +79,7 @@ def test_http_connector_uses_external_secret_provider(monkeypatch):
                 "api_key_env": "EXTERNAL_API_KEY",
             }
         },
-        secret_provider=lambda name: "secret-value",
+        secret_provider=SecretFixture(),
     )
 
     connector.get_services()
