@@ -531,4 +531,20 @@ No new dependency introduced. Runtime tests remain pending until the local
 Python environment is repaired.
 Next action: repair the local Python environment and execute the complete
 regression suite, then select a production secret-store adapter.
+2026-12-12 | Revision 2.9 | Dependency-free operational mutation rate limiting completed.
+Implemented files: backend/security/rate_limit.py, tests/test_rate_limiting.py.
+Modified files: backend/config/settings.py, backend/main.py, .env.example,
+README.md, docs/DEPLOYMENT_CHECKLIST.md.
+Step 29 behavior: optional per-client sliding-window rate limiting protects
+simulator reset and monitoring scan mutations. API-key identifiers are hashed
+before tracking, anonymous callers are keyed by client address, and rejected
+requests return HTTP 429 with Retry-After. The feature is disabled by default
+for the competition demo and remains process-local; multi-instance production
+deployments should enforce a shared gateway limit.
+No new dependency introduced. Pylance reports no errors and git diff --check
+passes. Validation: full `python -m pytest -v` execution reports 97 passed,
+1 warning in 13.93 seconds. The warning remains the known
+Starlette/httpx TestClient deprecation.
+Next action: choose the next provider-neutral production enhancement; the
+vendor-specific secret-store adapter remains intentionally skipped.
 ====================================================================

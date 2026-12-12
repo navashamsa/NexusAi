@@ -37,6 +37,13 @@ Incident creation can optionally notify a generic webhook through
 `NEXUS_ALERT_WEBHOOK_URL`. Delivery failures are non-blocking and do not alter
 incident processing.
 
+Production deployments can enable the dependency-free mutation rate limiter
+with `NEXUS_RATE_LIMIT_ENABLED=true`. It applies a per-client sliding window
+to simulator reset and monitoring scan operations, returning HTTP 429 with a
+`Retry-After` header when the configured request count is exceeded. It is
+disabled by default for the competition demo; deploy a shared gateway limit
+when multiple application instances are used.
+
 The default execution mode is deterministic demo mode and does not require an
 AI API key. Configuration is documented in [.env.example](.env.example).
 

@@ -50,6 +50,8 @@ npm run dev -- --host 127.0.0.1
   and tracing system.
 - [ ] Configure `NEXUS_ALERT_WEBHOOK_URL` only after validating the endpoint,
   timeout, payload handling, and failure behavior.
+- [ ] For a single-process deployment, enable and tune the built-in mutation
+  rate limiter; use a shared gateway limit when running multiple instances.
 - [ ] No API key, token, or private endpoint is shown on screen.
 - [ ] Operator actions use `X-API-Key` with the operator credential.
 - [ ] Approval decisions use `X-API-Key` with the separate approver credential.

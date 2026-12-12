@@ -44,6 +44,15 @@ class Settings:
     alert_webhook_timeout_seconds: float = float(
         os.getenv("NEXUS_ALERT_WEBHOOK_TIMEOUT_SECONDS", "5")
     )
+    rate_limit_enabled: bool = os.getenv(
+        "NEXUS_RATE_LIMIT_ENABLED", "false"
+    ).lower() in {"1", "true", "yes"}
+    rate_limit_requests: int = int(
+        os.getenv("NEXUS_RATE_LIMIT_REQUESTS", "60")
+    )
+    rate_limit_window_seconds: float = float(
+        os.getenv("NEXUS_RATE_LIMIT_WINDOW_SECONDS", "60")
+    )
 
     def validation_errors(self) -> list[str]:
         errors = []
@@ -76,6 +85,10 @@ class Settings:
             errors.append("NEXUS_KNOWLEDGE_MODE must be lexical or tfidf.")
         if self.alert_webhook_timeout_seconds <= 0:
             errors.append("NEXUS_ALERT_WEBHOOK_TIMEOUT_SECONDS must be greater than zero.")
+        if self.rate_limit_requests <= 0:
+            errors.append("NEXUS_RATE_LIMIT_REQUESTS must be greater than zero.")
+        if self.rate_limit_window_seconds <= 0:
+            errors.append("NEXUS_RATE_LIMIT_WINDOW_SECONDS must be greater than zero.")
         return errors
 
 

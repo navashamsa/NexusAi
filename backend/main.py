@@ -58,6 +58,7 @@ from backend.connectors.factory import get_monitoring_connector
 from backend.connectors.enterprise import ConnectorError
 from backend.observability.metrics import request_metrics
 from backend.observability.tracing import clear_trace, start_trace
+from backend.security.rate_limit import request_rate_limiter
 
 
 logging.basicConfig(level=getattr(logging, settings.log_level, logging.INFO))
@@ -69,6 +70,42 @@ app = FastAPI(
     description=settings.app_description,
     version=settings.app_version
 )
+
+
+RATE_LIMITED_MUTATIONS = {
+    "/simulator/reset",
+    "/agents/monitoring/scan",
+}
+
+
+def _rate_limit_key(request: Request) -> str:
+    api_key = request.headers.get("X-API-Key")
+    if api_key:
+        from hashlib import sha256
+
+        return f"api:{sha256(api_key.encode('utf-8')).hexdigest()}"
+    return f"client:{request.client.host if request.client else 'unknown'}"
+
+
+@app.middleware("http")
+async def operational_rate_limit(request: Request, call_next):
+    if (
+        settings.rate_limit_enabled
+        and request.method == "POST"
+        and request.url.path in RATE_LIMITED_MUTATIONS
+    ):
+        allowed, retry_after = request_rate_limiter.allow(
+            _rate_limit_key(request),
+            settings.rate_limit_requests,
+            settings.rate_limit_window_seconds,
+        )
+        if not allowed:
+            return JSONResponse(
+                status_code=429,
+                content={"detail": "Rate limit exceeded."},
+                headers={"Retry-After": str(retry_after)},
+            )
+    return await call_next(request)
 
 
 @app.middleware("http")
