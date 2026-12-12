@@ -4,7 +4,7 @@ import logging
 from time import perf_counter
 from uuid import uuid4
 
-from fastapi import FastAPI, Request
+from fastapi import Depends, FastAPI, Request
 from fastapi.responses import JSONResponse
 
 from backend.config.settings import settings
@@ -53,6 +53,7 @@ from backend.governance.governance_service import (
 from backend.services.incident_registry import incident_registry
 from backend.knowledge_base.retriever import knowledge_base
 from backend.database.sqlite_store import database_store
+from backend.security.auth import Principal, approver_required, operator_required
 
 
 logging.basicConfig(level=getattr(logging, settings.log_level, logging.INFO))
@@ -235,7 +236,8 @@ def get_failure_types():
 )
 def inject_failure(
     service_id: str,
-    request: FailureRequest
+    request: FailureRequest,
+    _principal: Principal = Depends(operator_required),
 ):
     result = enterprise_simulator.inject_failure(
         service_id,
@@ -255,7 +257,10 @@ def inject_failure(
     "/services/{service_id}/restart",
     tags=["Recovery"]
 )
-def restart_service(service_id: str):
+def restart_service(
+    service_id: str,
+    _principal: Principal = Depends(operator_required),
+):
     result = enterprise_simulator.restart_service(
         service_id
     )
@@ -280,7 +285,7 @@ def get_events():
 
 
 @app.post("/simulator/reset", tags=["Enterprise Simulator"])
-def reset_simulator():
+def reset_simulator(_principal: Principal = Depends(operator_required)):
     result = enterprise_simulator.reset()
     incident_registry.reset()
     governance_service.reset()
@@ -292,7 +297,7 @@ def reset_simulator():
     "/agents/monitoring/scan",
     tags=["Monitoring Agent"]
 )
-def run_monitoring_agent():
+def run_monitoring_agent(_principal: Principal = Depends(operator_required)):
     return monitoring_agent.scan()
 
 
@@ -382,6 +387,7 @@ def get_incident_audit(incident_id: str):
 def investigate_incident(
     incident_id: str,
     request: InvestigationRequest | None = None,
+    _principal: Principal = Depends(operator_required),
 ):
     incident = incident_registry.get_incident(incident_id)
 
@@ -412,6 +418,7 @@ def investigate_incident(
 def recover_incident(
     incident_id: str,
     request: RecoveryRequest | None = None,
+    _principal: Principal = Depends(operator_required),
 ):
     incident = incident_registry.get_incident(incident_id)
 
@@ -436,7 +443,10 @@ def recover_incident(
     "/incidents/{incident_id}/validate",
     tags=["Validation Agent"],
 )
-def validate_incident(incident_id: str):
+def validate_incident(
+    incident_id: str,
+    _principal: Principal = Depends(operator_required),
+):
     incident = incident_registry.get_incident(incident_id)
 
     if incident is None:
@@ -455,7 +465,10 @@ def validate_incident(incident_id: str):
     "/agents/orchestration/run",
     tags=["Multi-Agent Orchestration"],
 )
-def run_orchestration(request: OrchestrationRequest | None = None):
+def run_orchestration(
+    request: OrchestrationRequest | None = None,
+    _principal: Principal = Depends(operator_required),
+):
     try:
         return multi_agent_orchestrator.run(
             request.incident_id if request else None,
@@ -472,6 +485,7 @@ def run_orchestration(request: OrchestrationRequest | None = None):
 def request_incident_approval(
     incident_id: str,
     request: ApprovalRequestBody | None = None,
+    _principal: Principal = Depends(operator_required),
 ):
     incident = incident_registry.get_incident(incident_id)
     if incident is None:
@@ -498,6 +512,7 @@ def request_incident_approval(
 def decide_incident_approval(
     incident_id: str,
     request: ApprovalDecisionRequest,
+    _principal: Principal = Depends(approver_required),
 ):
     incident = incident_registry.get_incident(incident_id)
     if incident is None:

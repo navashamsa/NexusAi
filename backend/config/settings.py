@@ -27,6 +27,13 @@ class Settings:
         "data/nexus_ai.db",
     )
     log_level: str = os.getenv("NEXUS_LOG_LEVEL", "INFO").upper()
+    auth_enabled: bool = os.getenv("NEXUS_AUTH_ENABLED", "false").lower() in {
+        "1",
+        "true",
+        "yes",
+    }
+    operator_api_key: str | None = os.getenv("NEXUS_OPERATOR_API_KEY")
+    approver_api_key: str | None = os.getenv("NEXUS_APPROVER_API_KEY")
 
     def validation_errors(self) -> list[str]:
         errors = []
@@ -42,6 +49,13 @@ class Settings:
             errors.append("NEXUS_DATABASE_PATH must not be empty.")
         if self.log_level not in {"DEBUG", "INFO", "WARNING", "ERROR", "CRITICAL"}:
             errors.append("NEXUS_LOG_LEVEL must be a standard logging level.")
+        if self.auth_enabled:
+            if not self.operator_api_key:
+                errors.append("NEXUS_OPERATOR_API_KEY is required when authentication is enabled.")
+            if not self.approver_api_key:
+                errors.append("NEXUS_APPROVER_API_KEY is required when authentication is enabled.")
+            if self.operator_api_key and self.operator_api_key == self.approver_api_key:
+                errors.append("Operator and approver API keys must be different.")
         return errors
 
 

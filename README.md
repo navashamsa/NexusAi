@@ -33,6 +33,13 @@ connection and returns HTTP 503 when either check fails.
 The default execution mode is deterministic demo mode and does not require an
 AI API key. Configuration is documented in [.env.example](.env.example).
 
+For a protected deployment, set `NEXUS_AUTH_ENABLED=true`, provide distinct
+`NEXUS_OPERATOR_API_KEY` and `NEXUS_APPROVER_API_KEY` values through a secure
+environment or secret store, and send the selected key in the `X-API-Key`
+header. Operator credentials can run lifecycle operations; approver
+credentials can decide high-risk recovery approvals. Keep authentication
+disabled only for the local demo.
+
 ## Verification
 
 Run the complete backend regression suite:

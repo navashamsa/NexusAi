@@ -9,6 +9,8 @@
 - [ ] `.env` is not committed; use `.env.example` as the configuration template.
 - [ ] Keep `NEXUS_EXECUTION_MODE=demo` for the no-credential demonstration.
 - [ ] Set `NEXUS_ENVIRONMENT` and `NEXUS_LOG_LEVEL` explicitly for the target environment.
+- [ ] For protected deployments, enable authentication and configure distinct
+  operator and approver keys through a secure secret store.
 - [ ] Confirm ports 8000 and 5173 are available.
 - [ ] Run `scripts\verify_deployment.ps1` once before presenting.
 
@@ -37,6 +39,8 @@ npm run dev -- --host 127.0.0.1
 - [ ] Audit records are visible through `GET /incidents/{id}/audit`.
 - [ ] `GET /health` returns liveness and `GET /ready` returns readiness.
 - [ ] No API key, token, or private endpoint is shown on screen.
+- [ ] Operator actions use `X-API-Key` with the operator credential.
+- [ ] Approval decisions use `X-API-Key` with the separate approver credential.
 
 ## Recovery plan
 

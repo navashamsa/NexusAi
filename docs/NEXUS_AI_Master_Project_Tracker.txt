@@ -179,6 +179,7 @@ Step 10: 30/30 passed, 1 warning, 3.10 seconds, 11 December 2026.
 [Done] 19 End-to-end integration testing
 [Done] 20 Competition deployment and demonstration
 [Done] 21 Deployment hardening (post-MVP)
+[Done] 22 Security and access control (post-MVP)
 Step 11 proposed: investigate incident evidence, generate probable root cause,
 confidence/uncertainty and recovery recommendation. Common interface for demo
 and AI reasoning. Proposed mappings (not implemented): HTTP_503 restart;
@@ -423,4 +424,21 @@ used. Validation: focused hardening tests report 3 passed, 1 warning, and
 Pylance reports no errors. Existing endpoints remain backward compatible.
 Next action: select the next production workstream—security/access control,
 live enterprise connectors, or vector-backed RAG.
+2026-12-12 | Revision 2.2 | Security and access control completed.
+Implemented files: backend/security/auth.py, tests/test_security_access.py.
+Modified files: backend/config/settings.py, backend/main.py, .env.example,
+README.md, docs/DEPLOYMENT_CHECKLIST.md.
+Step 22 behavior: optional API-key authentication can be enabled with
+NEXUS_AUTH_ENABLED=true. Operator and approver credentials are configured
+separately and compared using constant-time digest comparison. Operator-only
+authorization protects simulator mutation, monitoring, investigation,
+orchestration, recovery, validation and approval requests. Approval decisions
+require the approver role. Demo mode remains backward compatible when auth is
+disabled, and readiness reports missing production credentials as invalid
+configuration.
+No new dependency introduced; standard-library HMAC-safe comparison and
+FastAPI dependencies are used. Validation: focused security and hardening
+tests report 6 passed, 1 warning; full regression validation is required
+before commit. No credentials are stored in source files.
+Next action: choose live enterprise connectors or vector-backed RAG.
 ====================================================================
