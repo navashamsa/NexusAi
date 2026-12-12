@@ -46,6 +46,8 @@ npm run dev -- --host 127.0.0.1
 - [ ] `GET /health` returns liveness and `GET /ready` returns readiness.
 - [ ] Scrape `GET /metrics` from the approved monitoring system and configure
   alerts for elevated failures and latency.
+- [ ] Forward and retain `X-Trace-ID` and `X-Request-ID` in the approved log
+  and tracing system.
 - [ ] No API key, token, or private endpoint is shown on screen.
 - [ ] Operator actions use `X-API-Key` with the operator credential.
 - [ ] Approval decisions use `X-API-Key` with the separate approver credential.

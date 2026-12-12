@@ -31,6 +31,8 @@ The liveness endpoint is `GET /health`; the readiness endpoint is
 connection and returns HTTP 503 when either check fails.
 The Prometheus-compatible `GET /metrics` endpoint exposes request counts and
 duration sums for operational monitoring.
+Requests also propagate `X-Trace-ID` and `X-Request-ID` response headers for
+cross-service troubleshooting.
 
 The default execution mode is deterministic demo mode and does not require an
 AI API key. Configuration is documented in [.env.example](.env.example).

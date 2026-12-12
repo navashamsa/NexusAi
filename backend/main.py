@@ -57,6 +57,7 @@ from backend.security.auth import Principal, approver_required, operator_require
 from backend.connectors.factory import get_monitoring_connector
 from backend.connectors.enterprise import ConnectorError
 from backend.observability.metrics import request_metrics
+from backend.observability.tracing import clear_trace, start_trace
 
 
 logging.basicConfig(level=getattr(logging, settings.log_level, logging.INFO))
@@ -73,6 +74,7 @@ app = FastAPI(
 @app.middleware("http")
 async def request_observability(request: Request, call_next):
     request_id = request.headers.get("X-Request-ID") or uuid4().hex
+    trace = start_trace(request.headers.get("X-Trace-ID"), request_id)
     started = perf_counter()
     try:
         response = await call_next(request)
@@ -80,24 +82,29 @@ async def request_observability(request: Request, call_next):
         route = getattr(request.scope.get("route"), "path", request.url.path)
         request_metrics.record(request.method, route, 500, (perf_counter() - started) * 1000)
         logger.exception(
-            "request_failed method=%s path=%s request_id=%s",
+            "request_failed method=%s path=%s request_id=%s trace_id=%s",
             request.method,
             request.url.path,
             request_id,
+            trace.trace_id,
         )
+        clear_trace()
         raise
     duration_ms = round((perf_counter() - started) * 1000, 2)
     route = getattr(request.scope.get("route"), "path", request.url.path)
     request_metrics.record(request.method, route, response.status_code, duration_ms)
     response.headers["X-Request-ID"] = request_id
+    response.headers["X-Trace-ID"] = trace.trace_id
     logger.info(
-        "request_completed method=%s path=%s status=%s duration_ms=%s request_id=%s",
+        "request_completed method=%s path=%s status=%s duration_ms=%s request_id=%s trace_id=%s",
         request.method,
         request.url.path,
         response.status_code,
         duration_ms,
         request_id,
+        trace.trace_id,
     )
+    clear_trace()
     return response
 
 
