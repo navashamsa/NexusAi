@@ -1,6 +1,6 @@
 NEXUS AI — MASTER PROJECT TRACKER
 Autonomous Enterprise Operations Platform
-Baseline: 11 December 2026 | Revision 1.0 | Step 10 completed
+Baseline: 12 December 2026 | Revision 2.10 | Steps 1-22 and Revision 2.9 complete
 Owner: Navas | Competition: Dubai Create AI Agents Championship
 Category: Best Business AI Agent | Individual entry | MVP development
 ====================================================================
@@ -22,24 +22,26 @@ benefits are targets, not measured results yet.
 - Demo mode must work without a paid AI API key; clearly label deterministic
   simulation and distinguish it from real AI reasoning.
 - AI mode planned for genuine LLM-based investigation with structured outputs.
-- Agents first, frontend later; original roadmap retained at user's direction.
+- Agents were completed before the React/Vite command center; the original
+  agents-first roadmap was preserved.
 - Modular architecture, automated tests, Git commit/push at each milestone.
 - Recovery must ultimately be governed by action allowlists, risk policies,
   human approval where required, validation and auditability.
 
 3. ARCHITECTURE AND TECHNOLOGY
 Current: Python 3.12.10, FastAPI, Uvicorn, Pydantic, pytest, httpx,
-python-dotenv; in-memory simulator with SQLite-backed incident registry and
-deterministic local knowledge retrieval.
-Planned: LangGraph orchestration, OpenAI/Ollama reasoning providers and
-vector-backed ChromaDB/RAG expansion.
+python-dotenv; in-memory simulator with SQLite-backed incident registry,
+deterministic lexical/TF-IDF knowledge retrieval, observability metrics,
+trace propagation, optional webhook alerts and optional mutation rate limiting.
+Planned: managed secret-store integration, LangGraph orchestration and
+managed embeddings/vector storage.
 Implemented: React/Vite command center consuming the governed backend APIs.
 Flow: Enterprise services -> failure engine -> Monitoring Agent -> incident
 registry -> Investigation Agent -> governance/approval -> Recovery Agent ->
 Validation Agent -> resolved or escalated incident. Audit trail spans workflow.
 Simulator, failure engine, monitoring, investigation, recovery, validation,
-orchestration, governance, SQLite persistence and incident registry are
-implemented today; later workflow layers remain.
+orchestration, governance, SQLite persistence, incident registry, React
+command center and post-MVP runtime hardening are implemented today.
 
 4. DEVELOPMENT ENVIRONMENT
 Windows project: C:\Dubai Chamber\Nexus AI
@@ -109,6 +111,9 @@ escalates failed validation.
 7. CURRENT API INVENTORY
 GET /                              Application metadata/status
 GET /health                        Health check
+GET /ready                         Configuration and database readiness
+GET /metrics                       Prometheus-compatible request metrics
+GET /connectors/status             Active connector availability
 GET /agents                        Six-agent registry
 GET /services                      Service inventory
 GET /services/summary              Health counts
@@ -131,6 +136,9 @@ POST /incidents/{incident_id}/approval      Approve or reject a pending request
 GET /incidents/{incident_id}/audit          Incident lifecycle audit events
 GET /knowledge/search                       Search operational runbook context
 GET /incidents/{incident_id}/knowledge      Retrieve context for an incident
+All protected mutation endpoints accept X-API-Key when authentication is
+enabled; configured reset and monitoring-scan mutations may return HTTP 429
+when the optional rate limit is exceeded.
 
 8. MANUAL DEMO / ACCEPTANCE FLOW
 1. POST /simulator/reset; GET /services/summary: total=4, healthy=4.
@@ -155,10 +163,10 @@ Step 10: 30/30 passed, 1 warning, 3.10 seconds, 11 December 2026.
  Monitoring tests: healthy scan, failed detection, severity, degraded detection,
  duplicate prevention, multiple failures, list, lookup, invalid ID, summary, reset.
  Earlier NameError in test_main.py corrected; regression suite now passes.
- Latest confirmed commit: 924d8ef
+ Historical Step 10 latest confirmed commit: 924d8ef
  Message: feat: implement monitoring agent and incident registry
  6 files changed, 549 insertions, 3 deletions; push main -> main successful.
- Final git status: clean, up to date with origin/main.
+ Final Step 10 git status: clean, up to date with origin/main.
  Warning: StarletteDeprecationWarning for httpx with starlette.testclient;
  dependency change deferred pending compatibility testing.
 
@@ -180,26 +188,22 @@ Step 10: 30/30 passed, 1 warning, 3.10 seconds, 11 December 2026.
 [Done] 20 Competition deployment and demonstration
 [Done] 21 Deployment hardening (post-MVP)
 [Done] 22 Security and access control (post-MVP)
-Step 11 proposed: investigate incident evidence, generate probable root cause,
-confidence/uncertainty and recovery recommendation. Common interface for demo
-and AI reasoning. Proposed mappings (not implemented): HTTP_503 restart;
-HTTP_504 controlled retry; HTTP_401 refresh token; database connection failure
-reconnect; high latency diagnostics; unknown error human escalation. These are
-hypotheses/recommendations, not proof of root cause or authorization to execute.
-Later scenarios: idempotent replay, high-risk approval, unknown escalation,
-failed retry and validation. Competition demo should show full incident lifecycle.
+Steps 11-22 are implemented and covered by the historical revisions below.
+The competition demo uses deterministic mode; AI investigation, live HTTP
+connectors, SQLite audit persistence, RAG retrieval, governance approval and
+the React command center are available through the documented APIs.
 
 11. LIMITATIONS AND RISKS
-No known immediate blocker. Current monitoring is deterministic and manually
-triggered, not continuous or LLM-powered. State is volatile and single-process.
-Service/event snapshots are separate, so concurrency consistency needs work.
-Deduplication is one unresolved incident per service; recurrence and changed
-failure evidence need lifecycle handling. Recovery is currently simulated and
-failure-specific actions do not connect to real enterprise systems. No actual
-enterprise integrations, authentication, authorization, governance enforcement,
-durable audit trail or frontend yet. Reset clears demo history. Do not expose
-current unauthenticated mutation endpoints publicly. Test success does not
-establish production readiness or real-world recovery effectiveness.
+No known immediate blocker for the deterministic competition demo. Monitoring
+is manually triggered and the default simulator is deterministic. AI reasoning
+and HTTP connector modes require deployment configuration. Recovery actions
+remain simulated and do not mutate real enterprise systems. SQLite and
+rate-limiter state are process-local deployment boundaries; multi-instance
+deployments need shared persistence, gateway rate limiting and an approved
+secret store. The generic environment secret provider remains the default and
+the vendor-specific secret-store adapter was intentionally skipped. Reset
+clears demo history. Test success does not establish production readiness or
+real-world recovery effectiveness.
 
 12. TRACKER MAINTENANCE PROTOCOL
 Suggested canonical location: docs/NEXUS_AI_Master_Project_Tracker.txt
@@ -547,4 +551,6 @@ passes. Validation: full `python -m pytest -v` execution reports 97 passed,
 Starlette/httpx TestClient deprecation.
 Next action: choose the next provider-neutral production enhancement; the
 vendor-specific secret-store adapter remains intentionally skipped.
+Commit: 8830b8b (`Add configurable mutation rate limiting`); push status must
+be confirmed separately.
 ====================================================================
