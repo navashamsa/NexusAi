@@ -22,6 +22,7 @@ from backend.simulator.enterprise import (
 )
 from backend.connectors.enterprise import EnterpriseConnector
 from backend.connectors.factory import get_monitoring_connector
+from backend.observability.alerts import alert_service
 
 
 class MonitoringAgent:
@@ -149,6 +150,7 @@ class MonitoringAgent:
 
             if created:
                 created_incidents.append(saved_incident)
+                alert_service.notify_incident(saved_incident)
             else:
                 duplicate_incidents.append(
                     saved_incident.incident_id

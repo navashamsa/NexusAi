@@ -518,4 +518,17 @@ included. Runtime test validation remains pending because the local Python
 environment still points to a removed installation.
 Next action: repair the local Python environment, run the complete regression
 suite, then add deployment-specific alert routing.
+2026-12-12 | Revision 2.8 | Optional webhook alert routing completed.
+Implemented files: backend/observability/alerts.py, tests/test_alerts.py.
+Modified files: backend/config/settings.py, backend/agents/monitoring_agent.py,
+.env.example, README.md, docs/DEPLOYMENT_CHECKLIST.md.
+Step 28 behavior: newly created incidents can notify an optional generic JSON
+webhook configured by NEXUS_ALERT_WEBHOOK_URL. The payload contains only safe
+incident identifiers, service ID, severity, status and title. The feature is
+disabled by default, has a bounded timeout, and treats HTTP/network failures
+as non-blocking so monitoring and incident persistence continue normally.
+No new dependency introduced. Runtime tests remain pending until the local
+Python environment is repaired.
+Next action: repair the local Python environment and execute the complete
+regression suite, then select a production secret-store adapter.
 ====================================================================

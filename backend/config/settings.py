@@ -40,6 +40,10 @@ class Settings:
         os.getenv("NEXUS_CONNECTOR_TIMEOUT_SECONDS", "5")
     )
     knowledge_mode: str = os.getenv("NEXUS_KNOWLEDGE_MODE", "lexical").lower()
+    alert_webhook_url: str | None = os.getenv("NEXUS_ALERT_WEBHOOK_URL") or None
+    alert_webhook_timeout_seconds: float = float(
+        os.getenv("NEXUS_ALERT_WEBHOOK_TIMEOUT_SECONDS", "5")
+    )
 
     def validation_errors(self) -> list[str]:
         errors = []
@@ -70,6 +74,8 @@ class Settings:
             errors.append("NEXUS_CONNECTOR_MANIFEST is required for HTTP connectors.")
         if self.knowledge_mode not in {"lexical", "tfidf"}:
             errors.append("NEXUS_KNOWLEDGE_MODE must be lexical or tfidf.")
+        if self.alert_webhook_timeout_seconds <= 0:
+            errors.append("NEXUS_ALERT_WEBHOOK_TIMEOUT_SECONDS must be greater than zero.")
         return errors
 
 

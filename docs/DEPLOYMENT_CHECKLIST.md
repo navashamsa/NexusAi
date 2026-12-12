@@ -48,6 +48,8 @@ npm run dev -- --host 127.0.0.1
   alerts for elevated failures and latency.
 - [ ] Forward and retain `X-Trace-ID` and `X-Request-ID` in the approved log
   and tracing system.
+- [ ] Configure `NEXUS_ALERT_WEBHOOK_URL` only after validating the endpoint,
+  timeout, payload handling, and failure behavior.
 - [ ] No API key, token, or private endpoint is shown on screen.
 - [ ] Operator actions use `X-API-Key` with the operator credential.
 - [ ] Approval decisions use `X-API-Key` with the separate approver credential.

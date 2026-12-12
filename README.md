@@ -33,6 +33,9 @@ The Prometheus-compatible `GET /metrics` endpoint exposes request counts and
 duration sums for operational monitoring.
 Requests also propagate `X-Trace-ID` and `X-Request-ID` response headers for
 cross-service troubleshooting.
+Incident creation can optionally notify a generic webhook through
+`NEXUS_ALERT_WEBHOOK_URL`. Delivery failures are non-blocking and do not alter
+incident processing.
 
 The default execution mode is deterministic demo mode and does not require an
 AI API key. Configuration is documented in [.env.example](.env.example).
